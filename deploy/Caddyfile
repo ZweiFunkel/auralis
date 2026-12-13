@@ -1,0 +1,10 @@
+# Public domain with automatic Let's Encrypt certificate:
+music.example.com {
+	reverse_proxy 127.0.0.1:4533
+}
+
+# LAN only, no domain (self-signed, browsers warn once; PWA install needs a trusted cert, so prefer a real domain):
+# https://auralis.local {
+#	tls internal
+#	reverse_proxy 127.0.0.1:4533
+# }

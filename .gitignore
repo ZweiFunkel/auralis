@@ -1,0 +1,23 @@
+node_modules/
+dist/
+build/
+.gradle/
+.env
+/music/
+/data/
+server/data/
+*.db
+*.sqlite*
+*.log
+
+# secrets and things that may not be published
+*.keystore
+*.jks
+local.properties
+google-services.json
+discord-bridge/config.json
+android-app/android/app/libs/
+android-app/android/app/src/main/cpp/include/
+android-app/android/app/src/main/cpp/lib/
+android-app/android/app/src/main/assets/
+android-app/android/capacitor-cordova-android-plugins/

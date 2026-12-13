@@ -1,0 +1,14 @@
+{
+  "appId": "de.novexlabs.auralis",
+  "appName": "Auralis",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "server": {
+    "url": "https://music.example.com",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

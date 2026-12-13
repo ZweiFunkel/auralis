@@ -1,0 +1,45 @@
+[Unit]
+Description=Auralis music server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=auralis
+Group=auralis
+WorkingDirectory=/opt/auralis/server
+EnvironmentFile=/etc/auralis.env
+ExecStart=/usr/bin/node src/index.js
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+# --- sandbox: the service can only write its data dir, only talk TCP/UDP/unix, and has no privileges ---
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+ReadWritePaths=/var/lib/auralis
+ReadOnlyPaths=/opt/auralis
+# (MemoryDenyWriteExecute stays off: Node's JIT needs it)
+
+[Install]
+WantedBy=multi-user.target

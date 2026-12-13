@@ -1,0 +1,14 @@
+[Unit]
+Description=Auralis database backup
+
+[Service]
+Type=oneshot
+User=auralis
+Group=auralis
+EnvironmentFile=/etc/auralis.env
+WorkingDirectory=/opt/auralis/server
+ExecStart=/usr/bin/node src/backup.js
+ReadWritePaths=/var/lib/auralis
+ProtectSystem=strict
+NoNewPrivileges=true
+PrivateTmp=true

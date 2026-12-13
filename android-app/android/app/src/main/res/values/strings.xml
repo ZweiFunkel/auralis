@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Auralis</string>
+    <string name="title_activity_main">Auralis</string>
+    <string name="package_name">de.novexlabs.auralis</string>
+    <string name="custom_url_scheme">de.novexlabs.auralis</string>
+</resources>

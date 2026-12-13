@@ -1,0 +1,23 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "de-DE": { "name": "Auralis", "summary": "Deine eigene Musikbibliothek per Sprache.", "description": "Spielt Musik aus deinem privaten Auralis-Server.", "examplePhrases": ["Alexa, öffne Auralis", "Alexa, bitte Auralis, spiele meine Lieblingssongs", "Alexa, bitte Auralis, spiele Linkin Park"] },
+        "en-US": { "name": "Auralis", "summary": "Your own music library by voice.", "description": "Plays music from your private Auralis server.", "examplePhrases": ["Alexa, open Auralis", "Alexa, ask Auralis to play my liked songs", "Alexa, ask Auralis to play Linkin Park"] }
+      },
+      "isAvailableWorldwide": false,
+      "testingInstructions": "Private skill for personal use.",
+      "category": "MUSIC_AND_AUDIO",
+      "distributionCountries": []
+    },
+    "apis": {
+      "custom": {
+        "endpoint": { "uri": "https://music.example.com/api/alexa", "sslCertificateType": "Wildcard" },
+        "interfaces": [{ "type": "AUDIO_PLAYER" }]
+      }
+    },
+    "manifestVersion": "1.0",
+    "permissions": [],
+    "privacyAndCompliance": { "allowsPurchases": false, "usesPersonalInfo": false, "isChildDirected": false, "isExportCompliant": true, "containsAds": false }
+  }
+}

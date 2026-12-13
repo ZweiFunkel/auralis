@@ -1,0 +1,57 @@
+{
+  "name": "auralis-desktop",
+  "version": "1.2.4",
+  "description": "Auralis Desktop: own window with taskbar controls, media keys and tray",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "icons": "node make-icons.cjs",
+    "start": "electron .",
+    "build": "node make-icons.cjs && node make-ico.cjs && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.2.1",
+    "electron-builder": "^26.0.0",
+    "rcedit": "^5.0.2"
+  },
+  "build": {
+    "appId": "de.novexlabs.auralis",
+    "productName": "Auralis",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "discord.js",
+      "preload.js",
+      "icons/**",
+      "package.json",
+      "setup.html",
+      "setup.js"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icons/app.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "AuralisDesktop-Setup.exe",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "icons/app.ico",
+      "uninstallerIcon": "icons/app.ico"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://example.invalid/api/desktop/update"
+      }
+    ],
+    "afterPack": "after-pack.cjs"
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "^1.5.1",
+    "electron-updater": "^6.8.11"
+  }
+}
