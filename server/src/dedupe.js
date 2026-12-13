@@ -35,9 +35,14 @@ function purgeTrash() {
   } catch { /* no trash yet */ }
 }
 
-export function dedupeTracks() {
+// `only` = { artists, albums } (ids) after a few new files: only those are compared. Without it the whole library is, which
+// takes half a minute on the Pi and blocks every request meanwhile, so that happens only with a full scan.
+export function dedupeTracks(only = null) {
   purgeTrash();
-  const rows = db.prepare('SELECT id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks').all();
+  const within = (column, ids) => (only ? [` AND ${column} IN (SELECT value FROM json_each(?))`, [JSON.stringify([...ids])]] : ['', []]);
+  const [albumSql, albumArgs] = within('album_id', only?.albums || []);
+  const [artistSql, artistArgs] = within('artist_id', only?.artists || []);
+  const rows = db.prepare(`SELECT id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks WHERE 1=1${albumSql}`).all(...albumArgs);
   const groups = new Map();
   for (const t of rows) {
     const k = `${t.album_id}|${t.title.trim().toLowerCase()}`;
@@ -89,8 +94,8 @@ export function dedupeTracks() {
     // an upload replaces the same song by the same artist anywhere in the library when it is the better file
     // (same title incl. brackets, so a remix is not taken for the original, and the same length +-3 s)
     const tkey = (x) => String(x || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); // letters and digits of any script (the old a-z only made every Cyrillic/CJK title look the same)
-    const uploads = db.prepare("SELECT id, artist_id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks WHERE path LIKE ? AND path NOT LIKE ? AND path NOT LIKE ?")
-      .all(`${UPLOAD_DIR}${path.sep}%`, `%${path.sep}_finder${path.sep}%`, `%${path.sep}_videos${path.sep}%`);
+    const uploads = db.prepare(`SELECT id, artist_id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks WHERE path LIKE ? AND path NOT LIKE ? AND path NOT LIKE ?${artistSql}`)
+      .all(`${UPLOAD_DIR}${path.sep}%`, `%${path.sep}_finder${path.sep}%`, `%${path.sep}_videos${path.sep}%`, ...artistArgs);
     for (const u of uploads) {
       if (!db.prepare('SELECT 1 FROM tracks WHERE id=?').get(u.id)) continue; // already replaced by another upload
       const olds = db.prepare('SELECT id, artist_id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks WHERE artist_id=? AND id != ?').all(u.artist_id, u.id)
@@ -115,7 +120,7 @@ export function dedupeTracks() {
     // worse one, and so does any copy that only sits in a staging folder (_finder, _smart-library) next to the kept one. Same quality on two real albums stays.
     const staging = (p) => p.includes(path.sep + '_finder' + path.sep) || p.includes(path.sep + '_smart-library' + path.sep);
     const byArtist = new Map();
-    for (const t of db.prepare('SELECT id, artist_id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks').all()) {
+    for (const t of db.prepare(`SELECT id, artist_id, album_id, title, duration, path, bitrate, size, lossless, bit_depth, sample_rate FROM tracks WHERE 1=1${artistSql}`).all(...artistArgs)) {
       if (tkey(t.title).length < 2) continue; // a title without letters or digits cannot be compared safely
       const k = t.artist_id + '|' + tkey(t.title);
       if (!byArtist.has(k)) byArtist.set(k, []);

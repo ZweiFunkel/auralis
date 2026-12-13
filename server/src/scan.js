@@ -152,10 +152,17 @@ async function indexFile(file, st, ex) {
 
 // only what changed: files (and folders, for moves and deletions) reported by the file watcher. No walk over the whole library.
 // A replaced or deleted file is dropped from the library at once, a new or changed one is read; unchanged ones are skipped.
+// the server answers nobody while one of these runs, so the log names a slow one
+function timed(step, fn) {
+  const from = Date.now();
+  try { return fn(); } finally { if (Date.now() - from > 1000) console.log(JSON.stringify({ t: new Date().toISOString(), event: 'slow_step', step, ms: Date.now() - from })); }
+}
+
 export async function scanChanged(files = [], dirs = []) {
   if (scanState.running) return false;
   Object.assign(scanState, { running: true, scanned: 0, added: 0, removed: 0, total: 0, startedAt: Date.now(), error: null });
   let changed = 0;
+  const fresh = []; // the files actually read now
   try {
     const todo = new Set(files);
     for (const d of dirs) {
@@ -188,15 +195,21 @@ export async function scanChanged(files = [], dirs = []) {
       if (ex && ex.mtime === Math.floor(st.mtimeMs) && ex.size === st.size) continue;
       const bad = q.failedGet.get(file);
       if (bad && bad.mtime === Math.floor(st.mtimeMs) && bad.size === st.size) continue;
-      try { await indexFile(file, st, ex); changed++; } catch (e) { console.warn('scan skip', file, e.message); q.failedSet.run(file, Math.floor(st.mtimeMs), st.size); }
+      try { await indexFile(file, st, ex); changed++; fresh.push(file); } catch (e) { console.warn('scan skip', file, e.message); q.failedSet.run(file, Math.floor(st.mtimeMs), st.size); }
     }
     if (changed) {
-      q.cleanAlbums.run();
-      q.cleanArtists.run();
-      mergeDuplicates();
-      dedupeTracks();
-      notifyArrived(resolveWanted());
-      checkNewReleases();
+      timed('clean_albums', () => q.cleanAlbums.run());
+      timed('clean_artists', () => q.cleanArtists.run());
+      timed('merge_duplicates', () => mergeDuplicates());
+      timed('dedupe_tracks', () => {
+        // only songs of the artists and albums that just got a file can have become double
+        const of = db.prepare('SELECT artist_id, album_id FROM tracks WHERE path=?');
+        const only = { artists: new Set(), albums: new Set() };
+        for (const f of fresh) { const t = of.get(f); if (t) { only.artists.add(t.artist_id); only.albums.add(t.album_id); } }
+        if (only.artists.size) dedupeTracks(only);
+      });
+      timed('resolve_wanted', () => notifyArrived(resolveWanted()));
+      timed('new_releases', () => checkNewReleases());
     }
   } catch (e) {
     scanState.error = e.message;
