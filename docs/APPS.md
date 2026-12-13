@@ -27,6 +27,18 @@ Soll die App in der Web-App zum Herunterladen erscheinen, lege die Setup-Datei n
    ```
 3. Die APK liegt unter `android-app/android/app/build/outputs/apk/debug/`. Zum Herunterladen über die Web-App als `DATA_DIR/downloads/Auralis.apk` ablegen.
 
+### Updates in der Android-App
+
+Die App meldet eine neue Version, wenn neben der APK die Datei `DATA_DIR/downloads/Auralis.version` liegt (eine Zeile, zum Beispiel `1.2.0`). Ein Tipp auf „Aktualisieren“ lädt die APK und startet die Installation; Android fragt dabei nach.
+
+Beim Bauen die passende Nummer mitgeben:
+
+```bash
+VERSION_NAME=1.2.0 ./gradlew assembleRelease
+```
+
+Ein Update lässt sich nur installieren, wenn es mit **demselben Schlüssel** signiert ist wie die installierte App. Bewahre deinen Schlüssel gut auf (`KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`).
+
 ## Discord
 
 Status „Hört Auralis“ am PC und am Android-Handy, inklusive Einbau des Discord Social SDK: siehe [DISCORD.md](DISCORD.md).

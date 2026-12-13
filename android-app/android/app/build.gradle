@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// the release build passes the tag (v1.2.3) as VERSION_NAME
+def appVersion = System.getenv("VERSION_NAME") ?: "1.0.0"
+def versionParts = appVersion.tokenize('.').collect { it.toInteger() }
+
 // Discord's Social SDK is Discord's own software and not part of this repository: add it yourself (docs/DISCORD.md) and Discord is built in
 def hasDiscord = file('libs/discord_partner_sdk.aar').exists()
 
@@ -10,8 +14,8 @@ android {
         applicationId "de.novexlabs.auralis"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
+        versionName appVersion
         if (hasDiscord) {
             ndk { abiFilters 'arm64-v8a' }
             externalNativeBuild { cmake { cppFlags '-std=c++17' } }

@@ -23,6 +23,20 @@ export const nativePlugin = () => {
   } catch { return null; }
 };
 
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+
+// Android app only: is the APK on the server newer than the installed one? `manual` = the installed app is too old to install by itself
+export async function appUpdate() {
+  const plugin = nativePlugin();
+  if (!plugin) return null;
+  const { android } = await api('/companion/info');
+  if (!android?.version) return null;
+  let have = '';
+  // apps before 1.1.6 do not know this call and may never answer it, hence the time limit
+  try { have = (await Promise.race([plugin.appVersion(), new Promise((_, no) => setTimeout(no, 3000))])).version || ''; } catch { /* old app */ }
+  return newer(android.version, have || '0') ? { version: android.version, manual: !have } : null;
+}
+
 export function startNative() {
   const plugin = nativePlugin();
   if (!plugin) {

@@ -13,9 +13,13 @@ import android.content.res.Configuration;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -26,6 +30,12 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 
 /** Bridge for the web app: which device the sound goes to (car / Bluetooth), and the lock-screen player. */
@@ -172,6 +182,60 @@ public class AuralisPlugin extends Plugin {
         o.put("initError", DiscordPresence.initError);
         o.put("app", DiscordPresence.appInstalled());
         call.resolve(o);
+    }
+
+    /** which version of the app this is (the web app compares it with the one the server offers) */
+    @PluginMethod
+    public void appVersion(PluginCall call) {
+        JSObject o = new JSObject();
+        try {
+            o.put("version", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName);
+            call.resolve(o);
+        } catch (PackageManager.NameNotFoundException e) { call.reject("version"); }
+    }
+
+    private volatile boolean updating = false;
+
+    /** loads the new app from this server and hands it to Android, which asks before installing */
+    @PluginMethod
+    public void installUpdate(PluginCall call) {
+        Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            getActivity().startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName())));
+            call.reject("permission");
+            return;
+        }
+        String server = getBridge().getServerUrl();
+        if (server == null || !server.startsWith("https://")) { call.reject("server"); return; }
+        if (updating) { call.reject("busy"); return; }
+        updating = true;
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                File f = new File(ctx.getCacheDir(), "Auralis-update.apk");
+                c = (HttpURLConnection) new URL(server.replaceAll("/+$", "") + "/api/android/download").openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                if (c.getResponseCode() != 200) throw new java.io.IOException("HTTP " + c.getResponseCode());
+                long want = c.getContentLength(), got = 0;
+                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                    byte[] buf = new byte[65536];
+                    for (int n; (n = in.read(buf)) > 0; ) { out.write(buf, 0, n); got += n; }
+                }
+                if (want > 0 && got != want) throw new java.io.IOException("incomplete");
+                // Android itself checks that the file is signed like the installed app
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f), "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(i);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("download: " + e.getMessage());
+            } finally {
+                if (c != null) c.disconnect();
+                updating = false;
+            }
+        }).start();
     }
 
     @PluginMethod

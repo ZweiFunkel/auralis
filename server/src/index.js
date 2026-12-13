@@ -1421,7 +1421,10 @@ await app.register(async (api) => {
   api.get('/companion/info', async () => {
     const f = path.join(DATA_DIR, 'downloads', 'AuralisCompanion.exe');
     const apk = path.join(DATA_DIR, 'downloads', 'Auralis.apk');
-    return { available: fs.existsSync(f), size: fs.existsSync(f) ? fs.statSync(f).size : 0, android: fs.existsSync(apk) ? { size: fs.statSync(apk).size } : null };
+    // Auralis.version (one line, e.g. 1.1.6) next to the APK lets the app offer the update
+    let version = '';
+    try { version = fs.readFileSync(path.join(DATA_DIR, 'downloads', 'Auralis.version'), 'utf8').trim(); } catch { /* no notice then */ }
+    return { available: fs.existsSync(f), size: fs.existsSync(f) ? fs.statSync(f).size : 0, android: fs.existsSync(apk) ? { size: fs.statSync(apk).size, version } : null };
   });
   api.get('/desktop/info', async () => {
     const f = path.join(DATA_DIR, 'downloads', 'AuralisDesktop-Setup.exe');

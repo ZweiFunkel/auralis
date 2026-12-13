@@ -852,7 +852,7 @@ function AndroidBanner() {
   const [app, setApp] = useState(null);
   const [hide, setHide] = useState(() => { try { return !!localStorage.getItem('auralis.apkHide'); } catch { return false; } });
   const on = /Android/i.test(navigator.userAgent) && !window.Capacitor?.isNativePlatform?.() && !hide;
-  useEffect(() => { if (on) { api('/desktop/info').then(setApp).catch(() => {}); } }, [on]);
+  useEffect(() => { if (on) { api('/companion/info').then(setApp).catch(() => {}); } }, [on]);
   if (!on || !app?.android) return null;
   return (
     <div className="recap-banner home-recap">

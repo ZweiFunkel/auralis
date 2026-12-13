@@ -10,6 +10,7 @@ import { TopBar } from './topbar.jsx';
 import { ShareHost } from './share.jsx';
 import { runSync } from './offlineall.jsx';
 import { startConnect } from './connect.js';
+import { appUpdate, nativePlugin } from './native.js';
 import { News, latestNewsId, newsSeen } from './news.jsx';
 import { ResetPage, MustChange } from './account.jsx';
 // big pages load only when opened
@@ -159,6 +160,7 @@ export default function App() {
             <span className="bar" aria-hidden="true" />
           </div>
         )}
+        <AppUpdate />
         {updated && connection !== 'down' && (
           <div className="banner update" role="status">{t('updatedReady')} <button className="chip" onClick={() => location.reload()}>{t('reload')}</button></div>
         )}
@@ -210,6 +212,36 @@ export default function App() {
 }
 
 // desktop menu: five things up front, everything else under "Mehr"
+// Android app: a newer APK is on the server. One tap loads it, Android then asks to install it
+function AppUpdate() {
+  const t = useT();
+  const [up, setUp] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    const look = () => { if (document.visibilityState === 'visible') appUpdate().then((u) => setUp(u && localStorage.getItem('auralis.apkSkip') !== u.version ? u : null)).catch(() => {}); };
+    look();
+    const id = setInterval(look, 30 * 60e3);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', look); };
+  }, []);
+  if (!up) return null;
+  const install = async () => {
+    // an app from before this feature: open the download in the phone's browser (another scheme leaves the app)
+    if (up.manual) { location.href = `http://${location.host}/api/android/download`; return; }
+    setBusy(true); setMsg('');
+    try { await nativePlugin().installUpdate(); } catch (e) { setMsg(String(e?.message || e).includes('permission') ? t('apkAllow') : t('apkFailed')); }
+    setBusy(false);
+  };
+  return (
+    <div className="banner update" role="status">
+      {msg || (up.manual ? t('apkManual', up.version) : t('apkNew', up.version))}{' '}
+      <button className="chip" disabled={busy} onClick={install}>{busy ? t('apkLoading') : t('apkInstall')}</button>
+      <button className="chip" onClick={() => { localStorage.setItem('auralis.apkSkip', up.version); setUp(null); }}>{t('apkLater')}</button>
+    </div>
+  );
+}
+
 function SideNav({ unread, newsUnseen }) {
   const t = useT();
   const loc = useLocation();
