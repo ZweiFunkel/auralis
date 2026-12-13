@@ -55,6 +55,9 @@ function ProfileMenu() {
 
 // Global search at the top (like Tidal): live hits from the own library, Enter opens the full search page,
 // which also offers to request what is not in the library yet.
+// the pages the bottom tabs lead to have nothing to go back to; everything else gets a back button
+const TAB_ROOTS = /^\/($|search$|library\/)/;
+
 export function TopBar() {
   const t = useT();
   const nav = useNavigate();
@@ -92,6 +95,9 @@ export function TopBar() {
 
   return (
     <div className={`topbar ${onSearch ? 'on-search' : ''}`}>
+      {!TAB_ROOTS.test(loc.pathname) && (
+        <button className="back-btn" aria-label={t('back')} onClick={() => (window.history.state?.idx > 0 ? nav(-1) : nav('/'))}><Icon n="chevron" size={24} /></button>
+      )}
       <div className="tsearch" ref={box}>
         <div className="field">
           <Icon n="search" size={20} />

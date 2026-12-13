@@ -1,3 +1,4 @@
+import { useBackClose } from './back.js';
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { api } from './api.js';
@@ -102,6 +103,8 @@ export function CarMode() {
   const toast = useToast((s) => s.show);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState('play'); // play | queue | recent
+  useBackClose(on, () => setCarMode(false));
+  useBackClose(on && view !== 'play', () => setView('play'));
   const [dim, setDim] = useState(() => { try { return localStorage.getItem('auralis.carDim') === '1'; } catch { return false; } });
   const toggleDim = () => setDim((d) => { try { localStorage.setItem('auralis.carDim', d ? '0' : '1'); } catch { /* private mode */ } return !d; });
   const tint = useCoverColor(track?.album_id);

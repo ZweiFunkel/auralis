@@ -1,3 +1,4 @@
+import { useBackClose } from './back.js';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, squareJpeg } from './api.js';
@@ -28,6 +29,7 @@ export function ProfileModal() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [open]);
+  useBackClose(!!open, () => setOpen(false));
   if (!open || !user) return null;
   const upload = async (f) => {
     if (!f || !f.type.startsWith('image/')) return;

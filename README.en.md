@@ -27,4 +27,4 @@ docker compose up -d --build
 
 Open `http://<computer>:4533` and **create the admin account right away**: whoever opens the page first becomes admin.
 
-The detailed documentation in [docs/](docs/) is in German. License: [MIT](LICENSE). You are responsible for having the right to use and share the music on your server.
+The detailed documentation in [docs/](docs/) is in German: [installation](docs/INSTALLATION.md), [configuration](docs/KONFIGURATION.md), [apps](docs/APPS.md), [Discord and the Social SDK](docs/DISCORD.md), [troubleshooting](docs/FEHLERBEHEBUNG.md), [development](docs/ENTWICKLUNG.md). License: [MIT](LICENSE). You are responsible for having the right to use and share the music on your server.

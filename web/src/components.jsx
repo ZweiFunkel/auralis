@@ -1,3 +1,4 @@
+import { useBackClose } from './back.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { Link, useNavigate } from 'react-router-dom';
@@ -127,6 +128,7 @@ export const useCredits = create((set) => ({ id: null, data: null, show: (id) =>
 const ROLE_DE = { artists: 'Künstler', albumartist: 'Albumkünstler', composer: 'Komponist', lyricist: 'Texter', producer: 'Produzent', remixer: 'Remixer', mixer: 'Mix', engineer: 'Tontechnik', conductor: 'Dirigent', label: 'Label', copyright: 'Copyright' };
 export function CreditsHost() {
   const { id, data, close } = useCredits();
+  useBackClose(!!id, close);
   if (!id) return null;
   return (
     <div className="credits-back" onClick={close}>
@@ -162,6 +164,7 @@ function pickRow(e, track, i, list) {
 if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && useSel.getState().ids.size) useSel.setState({ ids: new Set(), last: null }); });
 
 export function TrackMenu({ track, onClose, anchor }) {
+  useBackClose(true, onClose);
   const t = useT();
   const nav = useNavigate();
   const ref = useRef();
@@ -382,6 +385,7 @@ export function FollowBtn({ name, mbid, initial = false, compact = false, onChan
 }
 
 function AlbumCtx({ album, at, onClose }) {
+  useBackClose(true, onClose);
   const ref = useRef();
   const nav = useNavigate();
   const toast = useToast((x) => x.show);

@@ -1,3 +1,4 @@
+import { useBackClose } from './back.js';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { CarMode, CarWatcher } from './carmode.jsx';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -116,8 +117,10 @@ export default function App() {
     let live = true;
     const load = () => api('/notifications').then((d) => live && useApp.setState({ unread: d.unread })).catch(() => {});
     load();
-    const id = setInterval(load, 60000);
-    return () => { live = false; clearInterval(id); clearTimeout(syncTimer); };
+    const id = setInterval(load, 20000);
+    const back = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { live = false; clearInterval(id); clearTimeout(syncTimer); document.removeEventListener('visibilitychange', back); };
   }, [user]);
 
   if (!ready) return <Loading />;
@@ -239,6 +242,7 @@ function MobileTabs({ libraryOn }) {
   const t = useT();
   const nav = useNavigate();
   const [make, setMake] = useState(false);
+  useBackClose(make, () => setMake(false));
   const items = [['/', 'home', 'home', true], ['/search', 'search', 'search'], ['/library/playlists', 'library', 'library']];
   const go = (to) => { setMake(false); nav(to); };
   const Row = ({ to, icon, title, sub }) => <button className="sheet-item make" onClick={() => go(to)}><Icon n={icon} size={24} /><span className="make-text"><b>{title}</b><span className="muted">{sub}</span></span></button>;
@@ -273,6 +277,7 @@ function AccountSheet({ newsUnseen, unread, installPrompt }) {
   const user = useApp((s) => s.user);
   const loc = useLocation();
   const close = () => useApp.setState({ sheet: false });
+  useBackClose(open, close);
   useEffect(() => { close(); }, [loc.pathname]);
   if (!open) return null;
   const Item = ({ to, icon, label, badge }) => (

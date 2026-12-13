@@ -1,3 +1,4 @@
+import { useBackClose } from './back.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { create } from 'zustand';
@@ -178,6 +179,7 @@ function NpVideo({ video }) {
 
 export function NowPlaying() {
   const { npOpen, setUI } = useUI();
+  useBackClose(npOpen, () => setUI({ npOpen: false }));
   const track = usePlayer((s) => s.queue[s.index]);
   const t = useT();
   const sleepAt = usePlayer((s) => s.sleepAt);
@@ -458,6 +460,7 @@ function NpQueue() {
 
 export function QueuePanel() {
   const { queueOpen, setUI } = useUI();
+  useBackClose(queueOpen, () => setUI({ queueOpen: false }));
   const { queue, index, jump, removeFromQueue, clearQueue, radioLoading } = usePlayer();
   const t = useT();
   const de = useApp((s) => s.settings.lang) === 'de';
@@ -508,6 +511,7 @@ export function QueuePanel() {
 
 export function OutputPanel() {
   const { outOpen, setUI } = useUI();
+  useBackClose(outOpen, () => setUI({ outOpen: false }));
   const t = useT();
   if (!outOpen) return null;
   return (

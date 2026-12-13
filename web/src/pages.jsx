@@ -12,7 +12,21 @@ import { forgetAlbum } from './hoerbuch.js';
 import { joinJam } from './jam.js';
 
 const fetchCache = new Map(); // path -> last answer: pages open instantly on a revisit and refresh in the background
-function useFetch(path, deps = []) {
+// ask again every `ms` while the page is on screen (and right away when it comes back), 0 = never
+function useLive(ms, load) {
+  const fn = useRef(load);
+  fn.current = load;
+  useEffect(() => {
+    if (!ms) return undefined;
+    const again = () => { if (document.visibilityState === 'visible') fn.current(); };
+    const id = setInterval(again, ms);
+    document.addEventListener('visibilitychange', again);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', again); };
+  }, [ms]);
+}
+
+// `live(data)` says how often the list should refresh by itself (ms)
+function useFetch(path, deps = [], live = null) {
   const [data, setData] = useState(() => fetchCache.get(path) ?? null);
   const [err, setErr] = useState(null);
   const last = useRef(path);
@@ -23,6 +37,7 @@ function useFetch(path, deps = []) {
     api(path).then((d) => { fetchCache.set(path, d); if (live) setData(d); }).catch((e) => live && setErr(e));
     return () => { live = false; };
   }, [path, ...deps]);
+  useLive(live ? live(data) : 0, () => api(path).then((d) => { fetchCache.set(path, d); if (last.current === path) setData(d); }).catch(() => {}));
   return [data, err];
 }
 
@@ -441,7 +456,7 @@ export function Library() {
 
 function AlbumsTab() {
   const [sort, setSort] = useState('artist');
-  const [all] = useFetch(`/albums?limit=500&sort=${sort}`);
+  const [all] = useFetch(`/albums?limit=500&sort=${sort}`, [], () => 60e3);
   const t = useT();
   const [fq, setFq] = useState('');
   const k = fq.trim().toLowerCase();
@@ -501,7 +516,7 @@ function PlaylistsTab() {
   const t = useT();
   const nav = useNavigate();
   const [rev, setRev] = useState(0);
-  const [p] = useFetch('/playlists', [rev]);
+  const [p] = useFetch('/playlists', [rev], () => 60e3);
   const [fq, setFq] = useState('');
   const create = async () => {
     const name = prompt(t('newPlaylist'));
@@ -556,7 +571,7 @@ function TrackList({ tracks, empty, onRemove }) {
 
 function LikedTab() {
   const [rev, setRev] = useState(0);
-  const [all] = useFetch('/likes', [rev]);
+  const [all] = useFetch('/likes', [rev], (d) => (d?.some((x) => x.missing) ? 30e3 : 0));
   const remove = async (x) => { await api(`/likes/wanted/${x.wanted_id}`, { method: 'DELETE' }); setRev(rev + 1); };
   // a heart taken off anywhere (row, song menu, player) removes the song from this list right away; a new heart brings the list up to date
   const [gone, setGone] = useState(() => new Set());
@@ -720,12 +735,15 @@ export function Notifications() {
   const lang = useApp((x) => x.settings.lang);
   const [d, setD] = useState(null);
   const nav = useNavigate();
-  useEffect(() => { api('/notifications').then(setD).catch(() => setD({ items: [], unread: 0 })); }, []);
+  const unread = useApp((x) => x.unread || 0);
+  const load = () => api('/notifications').then((n) => { setD(n); useApp.setState({ unread: n.unread }); }).catch(() => setD((old) => old || { items: [], unread: 0 }));
+  useEffect(() => { load(); }, [unread]); // the badge counted something new: show it right away
+  useLive(15e3, load);
   if (!d) return <div className="page"><Skeleton kind="rows" n={10} /></div>;
   const label = (n) => (n.type === 'new_release' ? t('newRelease') : n.type === 'upcoming' ? `${t('upcomingRelease')} ${n.body}` : n.type === 'released' ? `${t('justReleased')} ${n.body}` : n.type === 'disk_low' ? t('diskLow') : n.type === 'import_arrived' ? '' : n.type === 'quality_upgrade' ? `${t('betterQuality')}: ${n.body}` : n.body || '');
   return (
     <div className="page">
-      <div className="shelf-head"><h1>{t('notifications')}</h1>
+      <div className="shelf-head notif-head"><h1>{t('notifications')}</h1>
         {d.unread > 0 && <button className="chip" onClick={async () => { await api('/notifications/read', { method: 'POST' }); setD({ ...d, unread: 0, items: d.items.map((n) => ({ ...n, read: 1 })) }); useApp.setState({ unread: 0 }); }}>{t('markRead')}</button>}
         {d.items.some((n) => n.read) && <button className="chip" onClick={async () => { await api('/notifications/read', { method: 'DELETE' }); setD({ ...d, items: d.items.filter((n) => !n.read) }); }}>{t('deleteRead')}</button>}
       </div>
@@ -747,7 +765,7 @@ export function Playlist() {
   const nav = useNavigate();
   const t = useT();
   const [rev, setRev] = useState(0);
-  const [p, err] = useFetch(`/playlists/${id}`, [rev]);
+  const [p, err] = useFetch(`/playlists/${id}`, [rev], (d) => (d?.tracks.some((x) => x.missing) ? 30e3 : 0));
   const [shown0, tools] = useListTools(p?.tracks);
   const [grp, setGrp] = useState('all');
   const lang = useApp((x) => x.settings.lang);

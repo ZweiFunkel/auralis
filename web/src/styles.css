@@ -1417,3 +1417,12 @@ html[data-motion='reduce'] .banner .bar { animation: none; background: #1a120044
 .ep-bar u { display: block; height: 100%; background: var(--accent); }
 .pod-btn { font-weight: 700; font-size: 13px; min-width: 38px; }
 .pod-summary { color: var(--muted); white-space: pre-line; line-height: 1.5; font-size: 13.5px; }
+
+/* back button: every page that is not reached through a tab */
+.topbar .back-btn { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #ffffff1f; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.topbar .back-btn:hover { background: #ffffff33; }
+.topbar .back-btn svg { transform: rotate(90deg); }
+@media (max-width: 820px) { .topbar .back-btn { order: -2; } }
+/* the picture inside follows the button's size (36 px on the phone), otherwise it sits off centre */
+.topbar .profile > * { width: 100% !important; height: 100% !important; object-fit: cover; }
+.notif-head { flex-wrap: wrap; gap: 8px; } .notif-head h1 { margin-right: auto; } .notif-head .chip { white-space: nowrap; }

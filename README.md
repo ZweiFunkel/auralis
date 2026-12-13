@@ -36,7 +36,10 @@ Dann `http://<adresse-des-rechners>:4533` öffnen und **sofort das Admin-Konto a
 | Installation (Docker, ohne Docker, HTTPS, Updates, Sicherung) | [docs/INSTALLATION.md](docs/INSTALLATION.md) |
 | Einstellungen und Umgebungsvariablen | [docs/KONFIGURATION.md](docs/KONFIGURATION.md) |
 | Bedienung | [docs/BEDIENUNG.md](docs/BEDIENUNG.md) |
-| Windows-App, Android-App, Discord | [docs/APPS.md](docs/APPS.md) |
+| Windows-App und Android-App | [docs/APPS.md](docs/APPS.md) |
+| Discord-Status und Discord Social SDK | [docs/DISCORD.md](docs/DISCORD.md) |
+| Fehlerbehebung | [docs/FEHLERBEHEBUNG.md](docs/FEHLERBEHEBUNG.md) |
+| Aufbau, Entwicklung, Mitmachen | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) |
 | Alexa | [alexa-skill/README.md](alexa-skill/README.md) |
 
 ## Rechtliches

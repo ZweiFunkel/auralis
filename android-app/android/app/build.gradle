@@ -1,6 +1,6 @@
 apply plugin: 'com.android.application'
 
-// Discord's Social SDK may not be redistributed: put it in yourself (docs/APPS.md) and Discord is built in
+// Discord's Social SDK is Discord's own software and not part of this repository: add it yourself (docs/DISCORD.md) and Discord is built in
 def hasDiscord = file('libs/discord_partner_sdk.aar').exists()
 
 android {

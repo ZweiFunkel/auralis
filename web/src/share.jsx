@@ -1,3 +1,4 @@
+import { useBackClose } from './back.js';
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { api } from './api.js';
@@ -9,6 +10,7 @@ export const useShare = create((set) => ({ target: null, open: (kind, id) => set
 // Share: copies a link to a public streaming service (Spotify, Tidal, ...). It never links to Auralis itself.
 export function ShareHost() {
   const { target, close } = useShare();
+  useBackClose(!!target, close);
   const lang = useApp((s) => s.settings.lang);
   const toast = useToast((s) => s.show);
   const L = (de, en) => (lang === 'de' ? de : en);
