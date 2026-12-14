@@ -66,6 +66,7 @@ function Controls({ big = false }) {
   );
 }
 
+let beforeMute = 0.9; // "sound on" brings back the level from before
 function useVolume() {
   const target = useConnect((s) => s.target);
   const rvol = useConnect((s) => s.devices.find((d) => d.id === s.target)?.volume);
@@ -81,14 +82,15 @@ function useVolume() {
     timer.current = setTimeout(() => { sendCmd(target, 'volume', { volume: v }).catch(() => {}); setTimeout(() => setDrag(null), 1500); }, target.startsWith('echo:') ? 500 : 80);
   };
   useEffect(() => { setDrag(null); }, [target]);
-  return [shown, set, target];
+  const mute = () => { if (shown > 0) { beforeMute = shown; set(0); } else set(beforeMute); };
+  return [shown, set, target, mute];
 }
 
 function Volume() {
-  const [shown, set, target] = useVolume();
+  const [shown, set, target, mute] = useVolume();
   return (
     <div className="vol">
-      <button className="icon-btn" onClick={() => set(shown > 0 ? 0 : 0.9)} aria-label="mute"><Icon n="volume" size={20} /></button>
+      <button className="icon-btn" onClick={mute} aria-label="mute" title={shown > 0 ? L('Stumm', 'Mute') : L('Ton an', 'Sound on')}><Icon n={shown > 0 ? 'volume' : 'volumeOff'} size={20} /></button>
       <input type="range" min="0" max="1" step={target?.startsWith('echo:') ? 0.1 : 0.01} value={shown} style={{ '--pct': `${shown * 100}%` }} onChange={(ev) => set(+ev.target.value)} aria-label="volume" />
     </div>
   );
@@ -96,7 +98,7 @@ function Volume() {
 
 // phone: a button that opens an upright bar, silent at the bottom, full at the top
 function VolumeBar() {
-  const [shown, set, target] = useVolume();
+  const [shown, set, target, mute] = useVolume();
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -112,7 +114,7 @@ function VolumeBar() {
   const keep = (e) => e.stopPropagation();
   return (
     <span className="vbar" ref={box} onTouchStart={keep} onTouchMove={keep} onTouchEnd={keep}>
-      <button className={`icon-btn ${open ? 'on' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={L('Lautstärke', 'Volume')} aria-expanded={open}><Icon n="volume" size={22} /></button>
+      <button className={`icon-btn ${open ? 'on' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={L('Lautstärke', 'Volume')} aria-expanded={open}><Icon n={shown > 0 ? 'volume' : 'volumeOff'} size={22} /></button>
       {open && (
         <span className="vbar-pop">
           <b>{Math.round(shown * 100)} %</b>
@@ -122,6 +124,7 @@ function VolumeBar() {
             onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); put(shown + (e.key === 'ArrowUp' ? 0.05 : -0.05)); } }}>
             <span><i style={{ height: `${shown * 100}%` }} /></span>
           </span>
+          <button className={`vbar-mute ${shown > 0 ? '' : 'on'}`} onClick={mute} aria-pressed={!(shown > 0)} aria-label={L('Stumm', 'Mute')}><Icon n="volumeOff" size={20} /></button>
         </span>
       )}
     </span>

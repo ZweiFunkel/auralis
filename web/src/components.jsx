@@ -30,6 +30,7 @@ const P = {
   more: <><circle cx="5" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="19" cy="12" r="1.4" fill="currentColor" /></>,
   queue: <path d="M3 6h13M3 12h13M3 18h9M17 15l5 3-5 3z" />,
   bt: <><path d="M7 7l10 10-5 5V2l5 5L7 17" /></>,
+  volumeOff: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M17 9l5 6M22 9l-5 6" /></>,
   volume: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12" /></>,
   down: <><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></>,
   check: <path d="M5 13l4 4L19 7" />,

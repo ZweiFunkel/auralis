@@ -7,10 +7,10 @@ export const NEWS = [
   {
     id: 'public-9', date: '2026-12-14',
     de: { title: 'Lautstärke am Handy', items: [
-      'Im großen Player öffnet das Lautsprecher-Zeichen einen senkrechten Balken: unten leise, oben laut.',
+      'Im großen Player öffnet das Lautsprecher-Zeichen einen senkrechten Balken: unten leise, oben laut. Darunter der Stumm-Knopf.',
     ] },
     en: { title: 'Volume on the phone', items: [
-      'In the full player, the speaker button opens an upright bar: quiet at the bottom, loud at the top.',
+      'In the full player, the speaker button opens an upright bar: quiet at the bottom, loud at the top. The mute button sits below.',
     ] },
   },
   {
