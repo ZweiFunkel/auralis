@@ -212,6 +212,27 @@ function NpVideo({ video }) {
   return <video ref={ref} className="np-video" src={videoUrl(video.id)} muted playsInline preload="auto" disablePictureInPicture controlsList="nodownload noremoteplayback" onContextMenu={(e) => e.preventDefault()} />;
 }
 
+// the video over the whole screen; a sheet that may, also goes into the system's full screen
+function useBigVideo(sheet, shown) {
+  const [on, setOn] = useState(false);
+  const big = on && shown;
+  useBackClose(big, () => setOn(false));
+  useEffect(() => {
+    if (!big) return undefined;
+    sheet.current?.requestFullscreen?.().catch(() => {});
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setOn(false); } };
+    const left = () => { if (!document.fullscreenElement) setOn(false); };
+    window.addEventListener('keydown', key, true);
+    document.addEventListener('fullscreenchange', left);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      document.removeEventListener('fullscreenchange', left);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [big]);
+  return [big, setOn];
+}
+
 export function NowPlaying() {
   const { npOpen, setUI } = useUI();
   useBackClose(npOpen, () => setUI({ npOpen: false }));
@@ -291,9 +312,10 @@ export function NowPlaying() {
       }, 170);
     },
   };
+  const [bigVideo, setBigVideo] = useBigVideo(sheet, !!(npOpen && track) && !!(video && videoOn && videoSrc === video.id));
   if (!npOpen || !track) return null;
   return (
-    <div className={`np tab-${tab} ${playing ? 'is-playing' : 'is-paused'}`} ref={sheet} role="dialog" aria-label={t('nowPlaying')} style={{ '--np': color }} onTouchStart={down.start} onTouchMove={down.move} onTouchEnd={down.end} onTouchCancel={down.end}>
+    <div className={`np tab-${tab} ${playing ? 'is-playing' : 'is-paused'} ${bigVideo ? 'vid-big' : ''}`} ref={sheet} role="dialog" aria-label={t('nowPlaying')} style={{ '--np': color }} onTouchStart={down.start} onTouchMove={down.move} onTouchEnd={down.end} onTouchCancel={down.end}>
       <div className="np-bg" key={track.album_id} style={{ backgroundImage: `url(${coverUrl(track.album_id)})` }} />
       <div className="np-top">
         <button className="icon-btn" onClick={() => setUI({ npOpen: false })} aria-label="close"><Icon n="chevron" size={26} /></button>
@@ -303,6 +325,7 @@ export function NowPlaying() {
           <button className={tab === 'queue' ? 'on' : ''} onClick={() => setTab(tab === 'queue' ? 'cover' : 'queue')}>{t('nextUp')}</button>
         </div>
       </div>
+      {bigVideo && <button className="vid-close" onClick={() => setBigVideo(false)} aria-label={L('Video verkleinern', 'Shrink video')}><Icon n="close" size={20} /></button>}
       <div className="np-body">
         <div className="np-left" onTouchStart={swipe.start} onTouchMove={swipe.move} onTouchEnd={swipe.end} onTouchCancel={swipe.end}>
           <div className="np-slide" ref={slide}>
@@ -318,7 +341,7 @@ export function NowPlaying() {
           </div>
           </div>
           {!track.podcast && <ReleaseInfo albumId={track.album_id} />}
-          <div className="np-quality">{track.ai && <span className="aibadge" title={track.ai_reason || ''}>AI</span>}<QualityBadge track={track} long /></div>
+          <div className="np-quality">{!!(video && videoOn && videoSrc === video.id) && <button className="np-yt" onClick={() => setBigVideo(true)}><Icon n="expand" size={15} /> {L('Größer', 'Bigger')}</button>}{track.ai && <span className="aibadge" title={track.ai_reason || ''}>AI</span>}<QualityBadge track={track} long /></div>
           <Seek className="np-seek" />
           <Controls big />
           <div className="np-bottom">

@@ -1570,3 +1570,8 @@ html[data-lite='on'] .np-bg { animation: none; }
   .main .head-cover { width: 120px; height: 120px; }
   .main .page h1 { font-size: 28px; }
 }
+/* the video over the whole screen (the element stays where it is, so it keeps playing) */
+.np.vid-big .np-slide { will-change: auto; transform: none !important; }
+.np.vid-big .np-video { position: fixed !important; inset: 0; z-index: 200; margin: auto !important; width: min(100vw, 100vh * 16 / 9) !important; height: min(100vh, 100vw * 9 / 16) !important; max-width: none !important; max-height: none !important; min-height: 0; border-radius: 0; box-shadow: 0 0 0 100vmax #000; display: block !important; }
+.vid-close { position: fixed; z-index: 201; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 40px; height: 40px; border-radius: 50%; background: #000a; color: #fff; display: grid; place-items: center; }
+.np-yt { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; padding: 3px 12px; border-radius: 999px; background: #ffffff18; font-size: 12px; font-weight: 700; }

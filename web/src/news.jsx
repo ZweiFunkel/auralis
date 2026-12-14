@@ -5,6 +5,15 @@ import { Icon } from './components.jsx';
 // Newest first. Add a new entry at the top for every release; the id marks it as "unseen" for everybody until they open this page.
 export const NEWS = [
   {
+    id: 'public-8', date: '2026-12-14',
+    de: { title: 'Video groß', items: [
+      'Läuft ein Video, macht „Größer“ es bildschirmfüllend. Zurück mit dem X.',
+    ] },
+    en: { title: 'Big video', items: [
+      'While a video runs, “Bigger” fills the screen with it. The X brings you back.',
+    ] },
+  },
+  {
     id: 'public-7', date: '2026-12-14',
     de: { title: 'Handy quer', items: [
       'Quer gehalten passt der große Player jetzt auf den Bildschirm: Cover und Titel nebeneinander, alle Knöpfe erreichbar.',
