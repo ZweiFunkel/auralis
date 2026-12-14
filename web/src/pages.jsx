@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, coverUrl, fmtTime } from './api.js';
+import { api, coverUrl, fmtTime, getToken } from './api.js';
 import { useApp, usePlayer, useT, useToast, L } from './store.js';
 import { useListTools, AlbumCard, SuggestCard, ArtistPic, Cover, FollowBtn, Icon, Loading, PlayHero, PlaylistCover, ReleaseInfo, Shelf, Skeleton, TrackRow, useChunk, usePageTint } from './components.jsx';
 import { folderInfo, listOffline, removeOffline, unlockFolder } from './offline.js';
@@ -11,7 +11,23 @@ import { DownloadAll } from './offlineall.jsx';
 import { forgetAlbum } from './hoerbuch.js';
 import { joinJam } from './jam.js';
 
-const fetchCache = new Map(); // path -> last answer: pages open instantly on a revisit and refresh in the background
+// path -> last answer: pages open instantly and refresh in the background, also after the app was closed
+const KEPT = 'auralis.pages';
+const who = () => (getToken() || '').slice(-16); // what one account saw is not shown to another
+const fetchCache = new Map((() => { try { const k = JSON.parse(localStorage.getItem(KEPT)); return k.who === who() ? k.pages : []; } catch { return []; } })());
+let keeping = null;
+function remember(path, data) {
+  fetchCache.delete(path); fetchCache.set(path, data); // newest last
+  clearTimeout(keeping);
+  keeping = setTimeout(() => {
+    let size = 0;
+    const out = [];
+    for (const e of [...fetchCache].reverse()) { const n = JSON.stringify(e).length; if (n > 150e3 || size + n > 1e6) continue; size += n; out.unshift(e); }
+    try { localStorage.setItem(KEPT, JSON.stringify({ who: who(), pages: out })); } catch { /* storage full: then only in memory */ }
+  }, 2000);
+}
+// signing out forgets them
+window.addEventListener('auralis:logout', () => { clearTimeout(keeping); fetchCache.clear(); try { localStorage.removeItem(KEPT); } catch { /* nothing kept */ } });
 // ask again every `ms` while the page is on screen (and right away when it comes back), 0 = never
 function useLive(ms, load) {
   const fn = useRef(load);
@@ -34,10 +50,10 @@ function useFetch(path, deps = [], live = null) {
     let live = true;
     if (last.current !== path) { setData(fetchCache.get(path) ?? null); last.current = path; }
     setErr(null);
-    api(path).then((d) => { fetchCache.set(path, d); if (live) setData(d); }).catch((e) => live && setErr(e));
+    api(path).then((d) => { remember(path, d); if (live) setData(d); }).catch((e) => live && setErr(e));
     return () => { live = false; };
   }, [path, ...deps]);
-  useLive(live ? live(data) : 0, () => api(path).then((d) => { fetchCache.set(path, d); if (last.current === path) setData(d); }).catch(() => {}));
+  useLive(live ? live(data) : 0, () => api(path).then((d) => { remember(path, d); if (last.current === path) setData(d); }).catch(() => {}));
   return [data, err];
 }
 

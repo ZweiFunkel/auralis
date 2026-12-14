@@ -5,6 +5,15 @@ import { Icon } from './components.jsx';
 // Newest first. Add a new entry at the top for every release; the id marks it as "unseen" for everybody until they open this page.
 export const NEWS = [
   {
+    id: 'public-6', date: '2026-12-14',
+    de: { title: 'Seiten sofort da', items: [
+      'Seiten zeigen sofort den letzten Stand und frischen ihn im Hintergrund auf, auch nach einem Neustart der App.',
+    ] },
+    en: { title: 'Pages right away', items: [
+      'Pages show their last state at once and refresh it in the background, also after restarting the app.',
+    ] },
+  },
+  {
     id: 'public-5', date: '2026-12-14',
     de: { title: 'Songtext ausblenden', items: [
       'Im großen Player blendet „Songtext“ den Text auch am PC aus. Was beim Öffnen gilt, stellst du unter Einstellungen, „Wiedergabe“ ein.',
