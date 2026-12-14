@@ -1512,3 +1512,15 @@ html[data-lite='on'] .np-bg { animation: none; }
 }
 @media (min-width: 821px) and (max-height: 720px) { .np-left .release-info { display: none; } .np-title { font-size: 22px; } }
 .playing-menu .menu { background: var(--panel2); }
+/* heart and three dots sit beside the title: the left side gets the room for both, the volume slider gives way */
+@media (min-width: 821px) {
+  .player { grid-template-columns: minmax(260px, 1.25fr) minmax(250px, 2fr) minmax(200px, 1fr); }
+  .player .p-left { gap: 8px; }
+  .player .p-left .desk-only .icon-btn { padding-left: 4px; padding-right: 4px; width: auto; min-width: 28px; }
+}
+@media (min-width: 821px) and (max-width: 1150px) {
+  .player { gap: 8px; }
+  .player .p-right { gap: 0; }
+  .player .p-right .vol input { width: 64px; min-width: 0; }
+  .player .p-left .cover { width: 48px !important; height: 48px !important; }
+}
