@@ -1524,3 +1524,9 @@ html[data-lite='on'] .np-bg { animation: none; }
   .player .p-right .vol input { width: 64px; min-width: 0; }
   .player .p-left .cover { width: 48px !important; height: 48px !important; }
 }
+/* lyrics hidden on a wide screen: the player takes the middle */
+@media (min-width: 821px) {
+  .np.tab-cover .np-right { display: none; }
+  .np.tab-cover .np-body { grid-template-columns: minmax(0, 1fr); }
+  .np.tab-cover { --np-cover: clamp(170px, min(60vw, 100vh - 530px), 560px); }
+}

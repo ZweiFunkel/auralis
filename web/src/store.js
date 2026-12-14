@@ -15,7 +15,7 @@ const QUEUE_KEY = 'auralis.queue';
 
 export const DEFAULTS = {
   lang: detectLang(), theme: 'auto', lite: false, privateListening: false, cellularDl: false, offlineMode: false, mono: false, balance: 0, loudLevel: 'normal', startPage: 'home', accent: '#8b6cff', coverAccent: false, density: 'comfy', reduceMotion: false,
-  crossfade: 0, normalize: true, eqEnabled: false, eqGains: Array(10).fill(0), rate: 1, autoRadio: true,
+  crossfade: 0, normalize: true, eqEnabled: false, eqGains: Array(10).fill(0), rate: 1, autoRadio: true, lyricsView: 'auto',
   discordListen: false, quality: 'auto', resumeOnStart: true, effects: !IS_IOS, offlineLimitMB: 0, volume: 0.9, outputId: '', aiMode: 'mark', discord: false, jamAnon: false, discordShow: 'artist', shareListening: false, autostartApp: false,
 };
 

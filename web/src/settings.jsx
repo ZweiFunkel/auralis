@@ -94,6 +94,13 @@ export function Settings({ installPrompt }) {
           <input type="range" min="0" max="12" step="1" value={s.crossfade} style={{ '--pct': `${(s.crossfade / 12) * 100}%` }} onChange={(e) => set('crossfade', +e.target.value)} />
           <span className="val">{s.crossfade}s</span>
         </Row>
+        <Row label={s.lang === 'de' ? 'Songtext im großen Player' : 'Lyrics in the full player'} sub={s.lang === 'de' ? 'Was beim Öffnen gilt. Im Player selbst blendest du ihn mit „Songtext“ ein und aus.' : 'What applies on opening. In the player, “Lyrics” shows and hides them.'}>
+          <select value={s.lyricsView || 'auto'} onChange={(e) => set('lyricsView', e.target.value)}>
+            <option value="auto">{s.lang === 'de' ? 'Automatisch (PC an, Handy aus)' : 'Automatic (PC on, phone off)'}</option>
+            <option value="on">{s.lang === 'de' ? 'Anzeigen' : 'Show'}</option>
+            <option value="off">{s.lang === 'de' ? 'Ausblenden' : 'Hide'}</option>
+          </select>
+        </Row>
         <Row label={t('normalize')} sub={t('normalizeSub')}><Toggle on={s.normalize} onChange={(v) => set('normalize', v)} label={t('normalize')} /></Row>
         <Row label={s.lang === 'de' ? 'Lautstärke-Stufe' : 'Loudness level'} sub={s.lang === 'de' ? 'Wirkt mit Lautstärke-Angleichung, ab dem nächsten Lied. „Laut“ hebt an und bremst Spitzen ab.' : 'Works with volume leveling, from the next song. "Loud" boosts and tames peaks.'}>
           <select value={s.loudLevel || 'normal'} onChange={(e) => set('loudLevel', e.target.value)} disabled={!s.normalize}>

@@ -224,8 +224,11 @@ export function NowPlaying() {
   const de = useApp((s) => s.settings.lang) === 'de';
   const setSleep = usePlayer((s) => s.setSleep);
   const phone = () => matchMedia('(max-width: 820px)').matches;
-  const [tab, setTab] = useState(() => (phone() ? 'cover' : 'lyrics')); // desktop: lyrics column beside the cover; phone: cover first, lyrics / queue one tap away
-  useEffect(() => { if (npOpen && phone()) setTab('cover'); }, [npOpen]);
+  // lyrics at opening: as set; "auto" means beside the cover on a PC and one tap away on a phone
+  const lyricsView = useApp((s) => s.settings.lyricsView);
+  const first = () => (lyricsView === 'on' || (lyricsView !== 'off' && !phone()) ? 'lyrics' : 'cover');
+  const [tab, setTab] = useState(first);
+  useEffect(() => { if (npOpen) setTab(first()); }, [npOpen, lyricsView]);
   const color = useCoverColor(track?.album_id);
   // going to another page (from the menu) leaves the big view
   const { pathname } = useLocation();

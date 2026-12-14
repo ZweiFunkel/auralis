@@ -5,6 +5,15 @@ import { Icon } from './components.jsx';
 // Newest first. Add a new entry at the top for every release; the id marks it as "unseen" for everybody until they open this page.
 export const NEWS = [
   {
+    id: 'public-5', date: '2026-12-14',
+    de: { title: 'Songtext ausblenden', items: [
+      'Im großen Player blendet „Songtext“ den Text auch am PC aus. Was beim Öffnen gilt, stellst du unter Einstellungen, „Wiedergabe“ ein.',
+    ] },
+    en: { title: 'Hide lyrics', items: [
+      'In the full player, “Lyrics” now hides them on PC too. Choose what applies on opening under Settings, “Playback”.',
+    ] },
+  },
+  {
     id: 'public-4', date: '2026-12-14',
     de: { title: 'Drei Punkte beim Player', items: [
       'Der laufende Song hat jetzt in der unteren Leiste und im großen Player ein Menü: zum Album, zum Künstler, Playlist und mehr.',
