@@ -342,12 +342,16 @@ function SideLibrary() {
   const [kind, setKind] = useState(() => { try { return localStorage.getItem('auralis_sidelib') || 'playlists'; } catch { return 'playlists'; } });
   const [q, setQ] = useState('');
   const [data, setData] = useState({ playlists: [], albums: [], artists: [] });
+  const [saves, setSaves] = useState(0); // an album was saved or removed
+  useEffect(() => { const f = () => setSaves((n) => n + 1); window.addEventListener('auralis:saved', f); return () => window.removeEventListener('auralis:saved', f); }, []);
   useEffect(() => {
     let live = true;
-    Promise.all([api('/playlists').catch(() => []), api('/albums?limit=500&sort=recent').catch(() => []), api('/artists').catch(() => [])])
+    // saved albums; as long as there are none, the newest of the library
+    const albumList = () => api('/albums/saved').then((s) => (s.length ? s : api('/albums?limit=500&sort=recent')));
+    Promise.all([api('/playlists').catch(() => []), albumList().catch(() => []), api('/artists').catch(() => [])])
       .then(([playlists, albums, artists]) => live && setData({ playlists, albums, artists }));
     return () => { live = false; };
-  }, [loc.pathname]);
+  }, [loc.pathname, saves]);
   const pick = (k) => { setKind(k); try { localStorage.setItem('auralis_sidelib', k); } catch { /* private mode */ } };
   const k = q.trim().toLowerCase();
   const has = (...s) => !k || s.join(' ').toLowerCase().includes(k);

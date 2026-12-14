@@ -134,6 +134,12 @@ ensureColumn('users', 'avatar_ts', 'INTEGER');
 
 // Lidarr writes names differently per release ("Jay-Z", "JAY-Z", "JAŸ-Z") and credits collaborations as an artist of their own
 // ("Steve Aoki & Lil Jon"): one artist / one album per normalised name; collaborations belong to the main artist.
+// albums a person saved to their own library
+db.exec(`CREATE TABLE IF NOT EXISTS saved_albums(
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+  ts INTEGER NOT NULL, PRIMARY KEY(user_id, album_id))`);
+const keepSaved = (from, to) => db.prepare('UPDATE OR IGNORE saved_albums SET album_id=? WHERE album_id=?').run(to, from); // when two albums become one
+
 export function mergeDuplicates() {
   const upd = db.prepare('UPDATE artists SET norm=? WHERE id=?');
   let merged = 0;
@@ -146,6 +152,7 @@ export function mergeDuplicates() {
       const dup = db.prepare('SELECT id, cover FROM albums WHERE artist_id=? AND lower(title)=lower(?)').get(toId, al.title);
       if (dup) {
         db.prepare('UPDATE tracks SET album_id=? WHERE album_id=?').run(dup.id, al.id);
+        keepSaved(al.id, dup.id);
         if (!dup.cover && al.cover) db.prepare('UPDATE albums SET cover=? WHERE id=?').run(al.cover, dup.id);
         db.prepare('DELETE FROM albums WHERE id=?').run(al.id);
       } else db.prepare('UPDATE albums SET artist_id=? WHERE id=?').run(toId, al.id);
@@ -212,6 +219,7 @@ export function mergeDuplicates() {
       const rows = db.prepare('SELECT id, cover, (SELECT COUNT(*) FROM tracks WHERE album_id=albums.id) n FROM albums WHERE artist_id=? AND lower(title)=?').all(g.artist_id, g.t).sort((x, y) => y.n - x.n || x.id - y.id);
       for (const o of rows.slice(1)) {
         db.prepare('UPDATE tracks SET album_id=? WHERE album_id=?').run(rows[0].id, o.id);
+        keepSaved(o.id, rows[0].id);
         if (!rows[0].cover && o.cover) db.prepare('UPDATE albums SET cover=? WHERE id=?').run(o.cover, rows[0].id);
         db.prepare('DELETE FROM albums WHERE id=?').run(o.id);
         merged++;

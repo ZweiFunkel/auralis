@@ -571,10 +571,22 @@ await app.register(async (api) => {
     const sort = { recent: 'al.added DESC', title: 'al.title COLLATE NOCASE', artist: 'ar.name COLLATE NOCASE, al.year', year: 'al.year DESC' }[req.query.sort] || 'al.added DESC';
     return albums('', {}, `ORDER BY ${sort} LIMIT ${Math.max(1, Math.min(+req.query.limit || 60, 500))} OFFSET ${Math.max(0, +req.query.offset || 0)}`);
   }));
+  api.get('/albums/saved', async (req) => {
+    const ids = db.prepare('SELECT album_id FROM saved_albums WHERE user_id=? ORDER BY ts DESC').pluck().all(req.user.id);
+    const byId = new Map(albums('WHERE al.id IN (SELECT value FROM json_each(@ids))', { ids: JSON.stringify(ids) }).map((a) => [a.id, a]));
+    return ids.map((id) => byId.get(id)).filter(Boolean); // the last saved first
+  });
+  api.put('/albums/:id/save', async (req, reply) => {
+    if (!db.prepare('SELECT 1 FROM albums WHERE id=?').get(+req.params.id)) return reply.code(404).send({ error: 'not found' });
+    db.prepare('INSERT OR IGNORE INTO saved_albums(user_id,album_id,ts) VALUES(?,?,?)').run(req.user.id, +req.params.id, Date.now());
+    return { saved: true };
+  });
+  api.delete('/albums/:id/save', async (req) => { db.prepare('DELETE FROM saved_albums WHERE user_id=? AND album_id=?').run(req.user.id, +req.params.id); return { saved: false }; });
   api.get('/albums/:id', async (req, reply) => {
     const [album] = albums('WHERE al.id=@id', { id: +req.params.id });
     if (!album) return reply.code(404).send({ error: 'not found' });
-    return { ...album, tracks: tracks('WHERE t.album_id=@id', { id: album.id, u: req.user.id }, 'ORDER BY t.disc_no, t.track_no, t.title') };
+    const saved = !!db.prepare('SELECT 1 FROM saved_albums WHERE user_id=? AND album_id=?').get(req.user.id, album.id);
+    return { ...album, saved, tracks: tracks('WHERE t.album_id=@id', { id: album.id, u: req.user.id }, 'ORDER BY t.disc_no, t.track_no, t.title') };
   });
   // an album we only hold part of (e.g. "Teil 01" of an audio play): how many songs it really has, so the page can ask for the rest
   api.get('/albums/:id/gaps', async (req) => {

@@ -454,9 +454,33 @@ export function Library() {
   );
 }
 
+// put an album into your own library (or take it out again)
+function SaveAlbum({ album }) {
+  const lang = useApp((x) => x.settings.lang);
+  const [on, setOn] = useState(!!album.saved);
+  useEffect(() => setOn(!!album.saved), [album.saved]);
+  const toggle = async () => {
+    const next = !on;
+    setOn(next);
+    try {
+      await api(`/albums/${album.id}/save`, { method: next ? 'PUT' : 'DELETE' });
+      fetchCache.delete(`/albums/${album.id}`);
+      fetchCache.delete('/albums/saved');
+      window.dispatchEvent(new Event('auralis:saved'));
+    } catch (e) { setOn(!next); useToast.getState().show(e.message); }
+  };
+  const label = on ? (lang === 'en' ? 'Saved' : 'Gespeichert') : (lang === 'en' ? 'Save' : 'Speichern');
+  return <button className={`pill ${on ? 'on' : ''}`} onClick={toggle} aria-pressed={on}><Icon n={on ? 'check' : 'plus'} size={18} /> {label}</button>;
+}
+
 function AlbumsTab() {
   const [sort, setSort] = useState('artist');
-  const [all] = useFetch(`/albums?limit=500&sort=${sort}`, [], () => 60e3);
+  const lang = useApp((x) => x.settings.lang);
+  const [mine] = useFetch('/albums/saved');
+  const [view, setView] = useState(null); // null = saved if there are any
+  const show = view || (mine?.length ? 'saved' : 'all');
+  const [every] = useFetch(`/albums?limit=500&sort=${sort}`, [], () => 60e3);
+  const all = show === 'saved' ? mine : every;
   const t = useT();
   const [fq, setFq] = useState('');
   const k = fq.trim().toLowerCase();
@@ -464,7 +488,12 @@ function AlbumsTab() {
   return (
     <>
       {all && all.length > 12 && <div className="listtools"><input type="search" value={fq} onChange={(e) => setFq(e.target.value)} placeholder={t('searchInList')} aria-label={t('searchInList')} /><span className="muted tab-count">{a.length} / {all.length}</span></div>}
-      <div className="chips">{['artist', 'title', 'year', 'recent'].map((s) => <button key={s} className={`chip ${sort === s ? 'on' : ''}`} onClick={() => setSort(s)}>{{ artist: t('artist'), title: t('album'), year: 'Jahr/Year', recent: t('newest') }[s]}</button>)}</div>
+      <div className="chips">
+        <button className={`chip ${show === 'saved' ? 'on' : ''}`} onClick={() => setView('saved')}>{lang === 'en' ? 'Saved' : 'Gespeichert'}{mine?.length ? ` (${mine.length})` : ''}</button>
+        <button className={`chip ${show === 'all' ? 'on' : ''}`} onClick={() => setView('all')}>{lang === 'en' ? 'All albums' : 'Alle Alben'}</button>
+      </div>
+      {show === 'all' && <div className="chips">{['artist', 'title', 'year', 'recent'].map((s) => <button key={s} className={`chip ${sort === s ? 'on' : ''}`} onClick={() => setSort(s)}>{{ artist: t('artist'), title: t('album'), year: 'Jahr/Year', recent: t('newest') }[s]}</button>)}</div>}
+      {show === 'saved' && mine && !mine.length && <p className="muted">{lang === 'en' ? 'Nothing saved yet. Open an album and tap “Save”.' : 'Noch nichts gespeichert. Öffne ein Album und tippe auf „Speichern“.'}</p>}
       {!a ? <Skeleton kind="grid" n={12} /> : <ChunkGrid items={a} render={(x) => <AlbumCard key={x.id} album={x} />} />}
     </>
   );
@@ -717,7 +746,7 @@ export function Album() {
         </div>
       </div>
       <SpokenResume album={a} />
-      <PlayHero tracks={a.tracks} />
+      <PlayHero tracks={a.tracks}><SaveAlbum key={a.id} album={a} /></PlayHero>
       {gap && <div className="banner keep"><span>{L(`Nur ${gap.have} von ${gap.total} Teilen/Songs vorhanden.`, `Only ${gap.have} of ${gap.total} parts/songs available.`)}</span>{gapDone ? <span className="status requested">{L('Fehlende angefragt', 'Missing ones requested')}</span> : <button className="btn sm primary" onClick={async () => { setGapDone(true); try { await api(`/albums/${a.id}/request-rest`, { method: 'POST', body: { foreignAlbumId: gap.foreignAlbumId, deezerId: gap.deezerId } }); useToast.getState().show(t('requestedToast')); } catch (e) { setGapDone(false); useToast.getState().show(e.message); } }}>{L('Fehlende anfragen', 'Request missing')}</button>}</div>}
       <div className="chips"><DownloadAll tracks={a.tracks} syncKey={`al:${a.id}`} /><ShareBtn kind="album" id={a.id} label={t('share')} /></div>
       <div className="rows">{a.tracks.map((x, i) => <TrackRow key={x.id} track={x} i={i} list={a.tracks} showAlbum={false} showCover={false} numbered />)}</div>

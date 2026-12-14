@@ -84,6 +84,7 @@ input[type='number'] { width: 90px; }
 .play-big:active { transform: scale(.97); }
 .pill { display: inline-flex; gap: 8px; align-items: center; padding: 10px 18px; border-radius: 999px; background: #ffffff18; font-weight: 600; }
 .pill:hover { background: #ffffff2a; }
+.pill.on { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
 /* ---- track rows ---- */
 .row, .row-wrap { position: relative; }

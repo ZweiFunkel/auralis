@@ -477,7 +477,7 @@ export function Shelf({ title, sub, children }) {
   );
 }
 
-export function PlayHero({ tracks, onShuffle }) {
+export function PlayHero({ tracks, onShuffle, children }) {
   const t = useT();
   const { playTracks } = usePlayer.getState();
   const ref = useRef(null);
@@ -502,6 +502,7 @@ export function PlayHero({ tracks, onShuffle }) {
       <button className="pill" onClick={() => { usePlayer.setState({ shuffle: true }); onShuffle ? onShuffle() : playTracks([...tracks].sort(() => Math.random() - 0.5), 0); }}>
         <Icon n="shuffle" size={18} /> {t('shuffle')}
       </button>
+      {children}
       {stuck && createPortal(
         <div className="sticky-hero" style={{ left: stuck.left, width: stuck.width, top: stuck.top }}>
           <button className="play-big" onClick={() => playTracks(tracks, 0)} aria-label={t('play')}><Icon n="play" size={20} /></button>
