@@ -2,12 +2,13 @@ import { useSwipe } from './gestures.js';
 import { useBackClose } from './back.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { nativePlugin } from './native.js';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { create } from 'zustand';
 import { api, coverUrl, fmtTime, videoUrl } from './api.js';
 import { useShare } from './share.jsx';
 import { useApp, usePlayer, useT, getEngine, useToast, videoInfo, useVideoSrc, reloadHere, L, podRate, cyclePodRate } from './store.js';
-import { Cover, Icon, LikeBtn, QualityBadge, genreOf, ReleaseInfo } from './components.jsx';
+import { Cover, Icon, LikeBtn, QualityBadge, genreOf, ReleaseInfo, TrackMenu } from './components.jsx';
+import { createPortal } from 'react-dom';
 import { ConnectDevices, TargetLabel, JamLabel } from './connectui.jsx';
 import { JamPanel } from './jamui.jsx';
 import { CarPanel, setCarMode, useCar } from './carmode.jsx';
@@ -130,7 +131,7 @@ export function PlayerBar() {
           <div className="p-sub">{track.ai && <span className="aibadge" title={track.ai_reason || ''}>AI</span>}<QualityBadge track={track} /><Link className="p-artist" to={track.podcast ? '/podcasts' : `/artist/${track.artist_id}`} onClick={(e) => e.stopPropagation()}>{track.artist}</Link></div>
           <span className="p-dev">{device && <><Icon n="bt" size={13} /><span className="ellip">{device}</span></>}{track.ai && <span className="aibadge" title={track.ai_reason || ''}>AI</span>}<QualityBadge track={track} /></span>
         </div>
-        <span className="desk-only"><LikeBtn track={track} /></span>
+        <span className="desk-only"><LikeBtn track={track} /><PlayingMenu track={track} /></span>
       </div>
       <div className="p-center"><JamLabel /><TargetLabel /><Controls /><Seek /></div>
       <div className="p-right">
@@ -157,6 +158,28 @@ function MiniProgress() {
 }
 
 // does this song have a music video? (the server only knows ready ones)
+// the three dots for the song that is playing (album, artist, playlist …), from the bar and from the big player
+function PlayingMenu({ track, className = '' }) {
+  const [open, setOpen] = useState(null);
+  if (!(track.id > 0) || track.podcast) return null;
+  const show = (e) => {
+    e.stopPropagation();
+    if (matchMedia('(max-width: 820px)').matches) { setOpen({}); return; } // the phone shows it as a sheet
+    const r = e.currentTarget.getBoundingClientRect();
+    const below = r.top < innerHeight / 2;
+    setOpen({ anchor: { position: 'fixed', zIndex: 95, right: 'auto', overflowY: 'auto', left: Math.max(8, Math.min(innerWidth - 250, r.left - 100)),
+      ...(below ? { top: r.bottom + 6, bottom: 'auto', maxHeight: innerHeight - r.bottom - 20 } : { bottom: innerHeight - r.top + 6, top: 'auto', maxHeight: r.top - 20 }) } });
+  };
+  // events in a portal still travel up through React: they must not open the player or count as a wipe
+  const keep = (e) => e.stopPropagation();
+  return (
+    <>
+      <button className={`icon-btn ${className}`} onClick={show} aria-label="more"><Icon n="more" size={20} /></button>
+      {open && createPortal(<div className="playing-menu" onClick={keep} onPointerDown={keep} onTouchStart={keep} onTouchMove={keep} onTouchEnd={keep}><TrackMenu track={track} anchor={open.anchor} onClose={() => setOpen(null)} /></div>, document.body)}
+    </>
+  );
+}
+
 function useVideo(trackId) {
   const [v, setV] = useState(null);
   useEffect(() => {
@@ -204,6 +227,10 @@ export function NowPlaying() {
   const [tab, setTab] = useState(() => (phone() ? 'cover' : 'lyrics')); // desktop: lyrics column beside the cover; phone: cover first, lyrics / queue one tap away
   useEffect(() => { if (npOpen && phone()) setTab('cover'); }, [npOpen]);
   const color = useCoverColor(track?.album_id);
+  // going to another page (from the menu) leaves the big view
+  const { pathname } = useLocation();
+  const seen = useRef(pathname);
+  useEffect(() => { if (seen.current !== pathname) { seen.current = pathname; setUI({ npOpen: false }); } }, [pathname]);
   const video = useVideo(track?.id);
   const videoOn = useApp((s) => !!s.settings.videoOn);
   const videoSrc = useVideoSrc((s) => s.id);
@@ -284,6 +311,7 @@ export function NowPlaying() {
               <div className="np-album">{!track.podcast && track.album}{genreOf(track) && <> · <Link className="np-genre" to={`/genre/${encodeURIComponent(genreOf(track))}`} onClick={() => setUI({ npOpen: false })}>{genreOf(track)}</Link></>}</div>
             </div>
             <LikeBtn track={track} />
+            <PlayingMenu track={track} />
           </div>
           </div>
           {!track.podcast && <ReleaseInfo albumId={track.album_id} />}
