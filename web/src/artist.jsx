@@ -82,7 +82,8 @@ export function Artist() {
         {!heroImg && <div className="sp-hero-cover"><ArtistPic id={Number(id)} albumId={coverAlbum} size={200} /></div>}
         <div className="sp-hero-text">
           <span className="sp-verified"><Icon n="check" size={14} /> {info?.type || t('artist')}{info?.status ? ` · ${info.status}` : ''}{a.youtube && !a.verified ? ` · ${lang === 'en' ? 'from YouTube' : 'von YouTube'}` : ''}</span>
-          <h1 className="sp-name">{a.name}</h1>
+          {/* sized by the longest word, so a long name is not broken in the middle of it */}
+          <h1 className="sp-name" style={{ '--word': Math.max(8, ...a.name.split(/\s+/).map((w) => w.length)), '--max': a.name.length > 16 ? '68px' : '104px' }}>{a.name}</h1>
           <div className="sp-stats">{stats ? `${stats.albums} ${onlySingles ? (stats.albums === 1 ? 'Single' : 'Singles') : t('albums')} · ${stats.tracks} ${t('tracks')}${stats.plays ? ` · ${stats.plays}× ${t('playedByYou')}` : ''}` : ''}</div>
         </div>
       </div>

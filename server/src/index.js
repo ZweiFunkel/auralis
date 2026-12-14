@@ -67,6 +67,10 @@ app.setErrorHandler((err, req, reply) => {
   return reply.code(500).send({ error: 'internal error' });
 });
 
+// says in the log when the server stood still (slow disk, long database work), so a lost connection can be explained afterwards
+let tickAt = Date.now();
+setInterval(() => { const late = Date.now() - tickAt - 1000; if (late > 3000) console.log(JSON.stringify({ t: new Date().toISOString(), event: 'server_stalled', ms: late })); tickAt = Date.now(); }, 1000).unref();
+
 // ---- global request limiter (per IP, per minute); stricter for unauthenticated endpoints ----
 const buckets = new Map();
 app.addHook('onRequest', (req, reply, done) => {

@@ -1,5 +1,7 @@
+import { useSwipe } from './gestures.js';
 import { useBackClose } from './back.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { nativePlugin } from './native.js';
 import { Link } from 'react-router-dom';
 import { create } from 'zustand';
 import { api, coverUrl, fmtTime, videoUrl } from './api.js';
@@ -94,6 +96,13 @@ export function PlayerBar() {
   const { setUI, queueOpen, outOpen, panelOpen } = useUI();
   const tint = useCoverColor(track?.album_id);
   const device = useCar((s) => s.device);
+  // phone: up opens the full player, sideways changes the song
+  const swipeBar = useSwipe({
+    up: () => setUI({ npOpen: true }), left: () => usePlayer.getState().next(), right: () => usePlayer.getState().prev(),
+    move: (bar, dir) => (dir === 'up' ? bar : bar.querySelector('.p-left')),
+    icons: { up: 'up', left: 'next', right: 'prev' }, through: true,
+    threshold: 60,
+  });
   // nothing queued yet: keep the bar (disabled), like Spotify, so the window never ends in an empty strip
   if (!track) {
     return (
@@ -108,11 +117,14 @@ export function PlayerBar() {
       </footer>
     );
   }
+  // a click on an empty spot of the bar opens the big view (not after dragging a slider out of its track)
+  const busy = (e) => !!e.target.closest('button, a, input, label, select, [role="slider"]');
   return (
-    <footer className="player" style={{ '--mini': tint }} onClick={(e) => { if (matchMedia('(max-width: 820px)').matches && !e.target.closest('button, a, input')) setUI({ npOpen: true }); }}>
+    <footer className="player" style={{ '--mini': tint }} {...swipeBar} onPointerDown={(e) => { e.currentTarget.dataset.free = busy(e) ? '' : '1'; }}
+      onClick={(e) => { if (!busy(e) && e.currentTarget.dataset.free) setUI({ npOpen: true }); }}>
       <div className="p-left" onClick={() => setUI({ npOpen: true })}>
-        <Cover albumId={track.album_id} size={56} />
-        <div className="p-text">
+        <span className="p-art" key={`a${track.id}`}><Cover albumId={track.album_id} size={56} /></span>
+        <div className="p-text" key={track.id}>
           <div className="p-title"><span className="ellip">{track.title}</span></div>
           <JamLabel cls="jam-mobile" />
           <div className="p-sub">{track.ai && <span className="aibadge" title={track.ai_reason || ''}>AI</span>}<QualityBadge track={track} /><Link className="p-artist" to={track.podcast ? '/podcasts' : `/artist/${track.artist_id}`} onClick={(e) => e.stopPropagation()}>{track.artist}</Link></div>
@@ -181,6 +193,7 @@ export function NowPlaying() {
   const { npOpen, setUI } = useUI();
   useBackClose(npOpen, () => setUI({ npOpen: false }));
   const track = usePlayer((s) => s.queue[s.index]);
+  const playing = usePlayer((s) => s.playing);
   const t = useT();
   const sleepAt = usePlayer((s) => s.sleepAt);
   const sleepEnd = usePlayer((s) => s.sleepEnd);
@@ -250,8 +263,8 @@ export function NowPlaying() {
   };
   if (!npOpen || !track) return null;
   return (
-    <div className={`np tab-${tab}`} ref={sheet} role="dialog" aria-label={t('nowPlaying')} style={{ '--np': color }} onTouchStart={down.start} onTouchMove={down.move} onTouchEnd={down.end} onTouchCancel={down.end}>
-      <div className="np-bg" style={{ backgroundImage: `url(${coverUrl(track.album_id)})` }} />
+    <div className={`np tab-${tab} ${playing ? 'is-playing' : 'is-paused'}`} ref={sheet} role="dialog" aria-label={t('nowPlaying')} style={{ '--np': color }} onTouchStart={down.start} onTouchMove={down.move} onTouchEnd={down.end} onTouchCancel={down.end}>
+      <div className="np-bg" key={track.album_id} style={{ backgroundImage: `url(${coverUrl(track.album_id)})` }} />
       <div className="np-top">
         <button className="icon-btn" onClick={() => setUI({ npOpen: false })} aria-label="close"><Icon n="chevron" size={26} /></button>
         <span className="eyebrow">{t('nowPlaying')}</span>
@@ -459,6 +472,7 @@ function NpQueue() {
 }
 
 export function QueuePanel() {
+  const swipeQueue = useSwipe({ down: () => useUI.getState().setUI({ queueOpen: false }), move: (head) => head.closest('.panel') });
   const { queueOpen, setUI } = useUI();
   useBackClose(queueOpen, () => setUI({ queueOpen: false }));
   const { queue, index, jump, removeFromQueue, clearQueue, radioLoading } = usePlayer();
@@ -489,7 +503,7 @@ export function QueuePanel() {
   );
   return (
     <aside className="panel" aria-label={t('queue')}>
-      <div className="panel-head"><h2>{t('queue')}</h2>
+      <div className="panel-head" {...swipeQueue}><h2>{t('queue')}</h2>
         {queue.length > 1 && <button className="chip" onClick={saveAsPlaylist} title={de ? 'Warteschlange als Playlist speichern' : 'Save queue as playlist'}>{de ? 'Sichern' : 'Save'}</button>}
         <button className="chip" onClick={clearQueue}>{t('clear')}</button><button className="icon-btn" onClick={() => setUI({ queueOpen: false })} aria-label="close"><Icon n="close" size={20} /></button></div>
       <div className="panel-body">
@@ -510,15 +524,44 @@ export function QueuePanel() {
 }
 
 export function OutputPanel() {
+  const swipeOut = useSwipe({ down: () => useUI.getState().setUI({ outOpen: false }), move: (head) => head.closest('.panel') });
   const { outOpen, setUI } = useUI();
   useBackClose(outOpen, () => setUI({ outOpen: false }));
   const t = useT();
   if (!outOpen) return null;
   return (
     <aside className="panel" aria-label={t('outputs')}>
-      <div className="panel-head"><h2>{t('outputs')}</h2><button className="icon-btn" onClick={() => setUI({ outOpen: false })} aria-label="close"><Icon n="close" size={20} /></button></div>
+      <div className="panel-head" {...swipeOut}><h2>{t('outputs')}</h2><button className="icon-btn" onClick={() => setUI({ outOpen: false })} aria-label="close"><Icon n="close" size={20} /></button></div>
       <div className="panel-body pad"><Outputs /></div>
     </aside>
+  );
+}
+
+// Android app: what the phone can play on. Android only lets the user move the sound, so a tap opens its chooser.
+function PhoneOutputs() {
+  const t = useT();
+  const [list, setList] = useState(null);
+  const native = useMemo(() => nativePlugin(), []);
+  useEffect(() => {
+    if (!native) return undefined;
+    // an older app does not know the call and never answers it: then nothing is shown
+    const look = () => native.getOutputs().then((r) => setList(r.devices)).catch(() => {});
+    look();
+    const id = setInterval(look, 2000);
+    return () => clearInterval(id);
+  }, [native]);
+  if (!list?.length) return null;
+  const open = () => native.openOutputPicker().catch(() => {});
+  return (
+    <div className="connect">
+      <b>{t('phoneOutput')}</b>
+      {list.map((d) => (
+        <button className={`dev ${d.active ? 'live' : ''}`} key={`${d.type}|${d.name}`} onClick={open}>
+          <Icon n={d.type === 'speaker' ? 'phone' : d.type === 'other' ? 'monitor' : 'headphones'} size={20} />
+          <div className="dev-text"><b>{d.type === 'speaker' ? t('phoneSpeaker') : d.name || t('phoneHeadphones')}</b><small>{d.active ? t('phoneActive') : t('phoneSwitch')}</small></div>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -550,6 +593,7 @@ export function Outputs() {
 
   return (
     <div className="outputs">
+      <PhoneOutputs />
       <JamPanel />
       <CarPanel />
       <ConnectDevices />

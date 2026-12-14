@@ -171,7 +171,7 @@ export function Settings({ installPrompt }) {
             <option value="/search">{s.lang === 'de' ? 'Suche' : 'Search'}</option>
           </select>
         </Row>
-        <Row label={t('reduceMotion')} sub={s.lang === 'de' ? 'Wird auch automatisch an, wenn dein Gerät „Bewegung reduzieren“ eingestellt hat' : 'Also on automatically when your device asks for reduced motion'}><Toggle on={s.reduceMotion} onChange={(v) => set('reduceMotion', v)} label={t('reduceMotion')} /></Row>
+        <Row label={s.lang === 'de' ? 'Animationen' : 'Animations'} sub={s.lang === 'de' ? 'Übergänge und Effekte. Bleiben aus, wenn dein Gerät „Bewegung reduzieren“ eingestellt hat' : 'Transitions and effects. Stay off when your device asks for reduced motion'}><Toggle on={!s.reduceMotion} onChange={(v) => set('reduceMotion', !v)} label={s.lang === 'de' ? 'Animationen' : 'Animations'} /></Row>
         <Row label={s.lang === 'de' ? 'Sparmodus' : 'Lite mode'} sub={s.lang === 'de' ? 'Schaltet Unschärfe, Leuchteffekte und bewegte Hintergründe ab. Hilft auf älteren Handys und Rechnern.' : 'Turns off blur, glow and moving backgrounds. Helps on older phones and computers.'}><Toggle on={!!s.lite} onChange={(v) => set('lite', v)} label="lite" /></Row>
       </Section>
           </>)}

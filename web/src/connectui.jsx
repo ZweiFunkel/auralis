@@ -17,13 +17,13 @@ export function ConnectDevices() {
   const raw = devices.filter((d) => d.id !== me);
   const count = {};
   const others = raw.map((d) => { count[d.name] = (count[d.name] || 0) + 1; return count[d.name] > 1 ? { ...d, name: `${d.name} (${count[d.name]})` } : d; });
-  const icon = (kind) => (kind === 'phone' ? 'user' : kind === 'echo' ? 'wave' : 'library');
+  const icon = (kind) => (kind === 'phone' ? 'phone' : kind === 'echo' ? 'wave' : 'monitor');
   return (
     <div className="connect">
       <b>{L('Wiedergabe auf', 'Play on')}</b>
       {!online && <p className="muted">{L('Keine Verbindung zum Server.', 'Not connected to the server.')}</p>}
       <button className={`dev ${!target ? 'live' : ''}`} onClick={() => chooseDevice(null)}>
-        <Icon n={/Android|iPhone|iPad/.test(navigator.userAgent) ? 'user' : 'library'} size={20} />
+        <Icon n={/Android|iPhone|iPad/.test(navigator.userAgent) ? 'phone' : 'monitor'} size={20} />
         <div className="dev-text"><b>{L('Dieses Gerät', 'This device')}</b><small>{!target ? (playing && cur ? `▶ ${cur.title}` : L('aktiv', 'active')) : L('hierher wechseln', 'switch here')}</small></div>
       </button>
       {online && !others.length && <p className="muted">{L('Öffne Auralis auf einem anderen Gerät, dann erscheint es hier.', 'Open Auralis on another device and it shows up here.')}</p>}

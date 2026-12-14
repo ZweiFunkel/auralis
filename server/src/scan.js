@@ -30,7 +30,7 @@ async function* walk(dir, seen = new Set(), wst = { err: 0 }) {
     const p = path.join(dir, e.name);
     let dirLike = e.isDirectory(), fileLike = e.isFile();
     if (e.isSymbolicLink()) { try { const st = await fs.promises.stat(p); dirLike = st.isDirectory(); fileLike = st.isFile(); } catch { continue; } }
-    if (dirLike) yield* walk(p, seen, wst);
+    if (dirLike) { if (!e.name.startsWith('.auralis-')) yield* walk(p, seen, wst); } // our own bin is not the library
     else if (fileLike && EXT.has(path.extname(e.name).toLowerCase())) yield p;
   }
 }

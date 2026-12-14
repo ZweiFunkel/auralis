@@ -1,3 +1,4 @@
+import { useSwipe } from './gestures.js';
 import { useBackClose } from './back.js';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { CarMode, CarWatcher } from './carmode.jsx';
@@ -271,6 +272,7 @@ function SideNav({ unread, newsUnseen }) {
 
 // phone: Spotify-style bottom tabs (the desktop sidebar is hidden there)
 function MobileTabs({ libraryOn }) {
+  const swipeMake = useSwipe({ down: () => setMake(false) });
   const t = useT();
   const nav = useNavigate();
   const [make, setMake] = useState(false);
@@ -282,7 +284,7 @@ function MobileTabs({ libraryOn }) {
     <>
     {make && (<>
       <div className="menu-backdrop" onClick={() => setMake(false)} />
-      <div className="menu make-sheet" role="dialog" aria-label={L('Erstellen', 'Create')}>
+      <div className="menu make-sheet" role="dialog" aria-label={L('Erstellen', 'Create')} {...swipeMake}>
         <Row to="/library/playlists?new=1" icon="plus" title="Playlist" sub={L('Erstelle eine Playlist mit Songs', 'Create a playlist with songs')} />
         <Row to="/auto-playlist" icon="queue" title="Auto-Playlist" sub={L('Auralis füllt sie mit passenden Songs', 'Auralis fills it with fitting songs')} />
         <Row to="/podcasts" icon="wave" title={L('Podcasts & Hörbücher', 'Podcasts & audiobooks')} sub={L('RSS-Feeds, Hörbücher und Hörspiele', 'RSS feeds, audiobooks and audio plays')} />
@@ -304,6 +306,7 @@ function MobileTabs({ libraryOn }) {
 
 // phone: tap the avatar (top left) for everything that is not a tab, like Spotify
 function AccountSheet({ newsUnseen, unread, installPrompt }) {
+  const swipeDrawer = useSwipe({ left: () => close() });
   const t = useT();
   const open = useApp((s) => !!s.sheet);
   const user = useApp((s) => s.user);
@@ -319,7 +322,7 @@ function AccountSheet({ newsUnseen, unread, installPrompt }) {
   );
   return (
     <div className="sheet-back" onClick={close}>
-      <div className="sheet" role="dialog" aria-label={t('profile')} onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-label={t('profile')} onClick={(e) => e.stopPropagation()} {...swipeDrawer}>
         <Link to="/me" className="sheet-user" onClick={close}>
           <span className="avatar"><Avatar user={user} size={48} /></span>
           <span><b>{user?.name || user?.username || t('profile')}</b><small>{t('profile')}</small></span>

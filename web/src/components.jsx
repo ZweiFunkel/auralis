@@ -1,3 +1,5 @@
+import { useSwipe } from './gestures.js';
+import { flyToQueue } from './swipefx.js';
 import { useBackClose } from './back.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
@@ -12,6 +14,9 @@ const P = {
   home: <path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
   library: <><path d="M5 4v16M10 4v16" /><path d="M15 6l5 13" /></>,
+  phone: <><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></>,
+  headphones: <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></>,
+  monitor: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
   play: <path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none" />,
   pause: <><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none" /><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none" /></>,
@@ -252,9 +257,10 @@ function Heart({ track }) {
     window.addEventListener('auralis-liked', h);
     return () => window.removeEventListener('auralis-liked', h);
   }, [track.id]);
+  const [burst, setBurst] = useState(false); // only a fresh like celebrates, not every liked heart on the page
   return (
-    <button className={`icon-btn like ${liked ? 'on' : ''}`} aria-pressed={liked}
-      onClick={(e) => { e.stopPropagation(); setLiked(!liked); usePlayer.getState().setLiked(track.id, !liked); }}>
+    <button className={`icon-btn like ${liked ? 'on' : ''} ${burst && liked ? 'burst' : ''}`} aria-pressed={liked}
+      onClick={(e) => { e.stopPropagation(); setBurst(!liked); setLiked(!liked); usePlayer.getState().setLiked(track.id, !liked); }}>
       <Icon n="heart" size={18} fill={liked} />
     </button>
   );
@@ -326,13 +332,18 @@ export function TrackRow({ track, i, list, showAlbum = true, showCover = true, n
   const sel = useSel((s) => s.ids.has(track.id));
   const gone = useSel((s) => s.gone.has(track.id));
   const admin = useApp((s) => s.user?.role === 'admin');
+  const swipeRow = useSwipe({
+    icons: { right: 'queue' },
+    right: (row) => { flyToQueue(row); usePlayer.getState().addToQueue(track); useToast.getState().show(useApp.getState().settings.lang === 'en' ? 'Added to queue' : 'Zur Warteschlange hinzugefügt'); },
+    threshold: 80,
+  });
   if (gone) return null;
   if (track.missing) return <MissingRow track={track} i={i} onRemove={onRemove} />;
   if (track.ai && aiMode === 'hide') return null;
   const { playTracks } = usePlayer.getState();
   const active = curId === track.id;
   return (
-    <div className={`row ${active ? 'active' : ''} ${sel ? 'sel' : ''}`} onDoubleClick={() => playTracks(list, i)}
+    <div className={`row ${active ? 'active' : ''} ${sel ? 'sel' : ''}`} {...swipeRow} onDoubleClick={() => playTracks(list, i)}
       onClickCapture={(e) => { if (admin && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); e.stopPropagation(); pickRow(e, track, i, list); } }}
       onClick={() => matchMedia('(pointer:coarse)').matches && playTracks(list, i)}
       onContextMenu={(e) => { if (matchMedia('(pointer:coarse)').matches || innerWidth <= 820) return; e.preventDefault(); { const top = Math.max(8, Math.min(e.clientY, innerHeight - 330)); setCtx({ position: 'fixed', right: 'auto', left: Math.max(8, Math.min(e.clientX, innerWidth - 250)), top, maxHeight: innerHeight - top - 12, overflowY: 'auto' }); } setMenu(true); }}>

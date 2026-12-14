@@ -23,17 +23,28 @@ export const myDeviceId = () => {
   return tab;
 };
 
+// another window uses the same id: take a fresh one
+function newTabId() {
+  tab = null;
+  try { sessionStorage.removeItem('auralis.tab'); } catch { /* ignore */ }
+}
+
 function deviceName() {
   const ua = navigator.userAgent;
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Gerät';
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   if (/AuralisDesktop/.test(ua)) return `${os} · Desktop-App`;
+  // the Android app is a WebView that calls itself Chrome
+  if (window.Capacitor?.isNativePlatform?.()) return `${os} · Auralis-App`;
   const pwa = matchMedia('(display-mode: standalone)').matches ? ' (App)' : '';
   return `${os} · ${br}${pwa}`;
 }
 const isPhone = () => /Android|iPhone|iPad/.test(navigator.userAgent);
 
 let started = false;
+// told to the server with the next connect, so its log says why a stream ended (and whether the page was reloaded)
+const page = Math.random().toString(36).slice(2, 6);
+let why = 'start';
 let stop = null;
 
 function snapshot(force) {
@@ -41,7 +52,7 @@ function snapshot(force) {
   const c = p.queue[p.index];
   return {
     device: myDeviceId(), playing: p.playing, force,
-    track: c ? { id: c.id, title: c.title, artist: c.artist, artist_id: c.artist_id, album_id: c.album_id, album: c.album, duration: c.duration, format: c.format, bitrate: c.bitrate, sample_rate: c.sample_rate, bit_depth: c.bit_depth, lossless: c.lossless } : null,
+    track: c ? { id: c.id, title: c.title, artist: c.artist, artist_id: c.artist_id, album_id: c.album_id, album: c.album, duration: c.duration, format: c.format, bitrate: c.bitrate, sample_rate: c.sample_rate, bit_depth: c.bit_depth, lossless: c.lossless, liked: !!c.liked } : null,
     pos: getEngine().position || 0, dur: p.dur || c?.duration || 0, volume: useApp.getState().settings.volume,
   };
 }
@@ -87,6 +98,10 @@ async function onCmd({ cmd, data }) {
   else if (cmd === 'seek') p.seek(+data.pos || 0);
   else if (cmd === 'volume') useApp.getState().setSetting('volume', Math.min(1, Math.max(0, +data.volume || 0)));
   else if (cmd === 'handoff' && data.to) await transferTo(data.to).catch(() => {});
+  else if (cmd === 'liked' && data.id) { // the other device liked the song that plays here
+    usePlayer.setState({ queue: usePlayer.getState().queue.map((t) => (t.id === data.id ? { ...t, liked: !!data.liked } : t)) });
+    window.dispatchEvent(new CustomEvent('auralis-liked', { detail: { id: data.id, liked: !!data.liked } }));
+  }
   setTimeout(() => report(true), 150);
   setTimeout(() => report(true), 800);
 }
@@ -113,21 +128,43 @@ export function leaveRemote(restore = true) {
   snap = null;
   useConnect.setState({ target: null });
 }
+// A heart tapped here for the song of another device: it stays as tapped until that device reports the same, and the
+// other device is told. A heart tapped on the playing device itself is reported right away.
+const tapped = new Map(); // track id -> liked
+if (typeof window !== 'undefined') {
+  window.addEventListener('auralis-liked', (e) => {
+    const { id, liked } = e.detail;
+    const target = remoteId();
+    if (!target) { setTimeout(() => report(true), 100); return; }
+    tapped.set(id, liked);
+    if (!target.startsWith('echo:')) sendRaw(target, 'liked', { id, liked }).catch(() => {});
+  });
+}
+const heart = (t) => {
+  if (tapped.get(t.id) === !!t.liked) tapped.delete(t.id);
+  return { ...t, liked: tapped.has(t.id) ? tapped.get(t.id) : !!t.liked };
+};
 // a command just sent to the remote device shows at once instead of after the device's next report
 let hold = null;
+let missing = 0;
 const holdFor = (patch) => { hold = { until: Date.now() + 2500, patch }; };
 function mirror() {
   const { target, devices } = useConnect.getState();
   if (!target) return;
   if (useJam.getState().code && !useJam.getState().host) return; // a jam guest follows the host, not another own device
   const d = devices.find((x) => x.id === target);
-  if (!d) { leaveRemote(); return; }
+  if (!d) { // gone for a moment is not gone: give it time to reconnect before jumping back
+    missing ||= Date.now();
+    if (Date.now() - missing > 12000) { missing = 0; leaveRemote(); }
+    return;
+  }
+  missing = 0;
   if (!d.track) return;
   // the server says how old the report was when it sent it: no clock of this device is compared with the server's
   const since = d.rx ? (Date.now() - d.rx + (d.age || 0)) / 1000 : (Date.now() - d.at) / 1000;
   const pos = d.playing ? Math.min(d.dur || 1e9, d.pos + since) : d.pos;
   const patch = hold && Date.now() < hold.until ? hold.patch : null;
-  usePlayer.setState({ queue: [d.track], index: 0, playing: d.playing, pos, dur: d.dur || d.track.duration || 0, ...patch });
+  usePlayer.setState({ queue: [heart(d.track)], index: 0, playing: d.playing, pos, dur: d.dur || d.track.duration || 0, ...patch });
 }
 // choose where the music plays: here (null) or another device
 export async function chooseDevice(id) {
@@ -189,24 +226,25 @@ export function startConnect() {
   let alive = true;
   let ctrl = null;
   let delay = 1500;
+  let lost = null;
   const connect = async () => {
     if (!alive || !getToken()) { if (alive) setTimeout(connect, 5000); return; }
     ctrl = new AbortController();
     try {
-      const res = await fetch(`/api/connect/stream?device=${myDeviceId()}&kind=${isPhone() ? 'phone' : 'desktop'}&name=${encodeURIComponent(deviceName())}`, { headers: { Authorization: `Bearer ${getToken()}` }, signal: ctrl.signal });
+      const res = await fetch(`/api/connect/stream?device=${myDeviceId()}&kind=${isPhone() ? 'phone' : 'desktop'}&name=${encodeURIComponent(deviceName())}&p=${page}&why=${encodeURIComponent(why)}`, { headers: { Authorization: `Bearer ${getToken()}` }, signal: ctrl.signal });
       if (!res.ok || !res.body) throw new Error(String(res.status));
       useConnect.setState({ online: true });
       delay = 1500;
       report(true);
       const reader = res.body.getReader();
       let lastRx = Date.now();
-      const dog = setInterval(() => { if (Date.now() - lastRx > 25000) ctrl.abort(); }, 5000); // the server sends a keep-alive every 10 s and the device list every 8 s
+      const dog = setInterval(() => { if (Date.now() - lastRx > 25000) { why = 'silent'; ctrl.abort(); } }, 5000); // the server sends a keep-alive every 10 s and the device list every 8 s
       ctrl.signal.addEventListener('abort', () => clearInterval(dog), { once: true });
       const dec = new TextDecoder();
       let buf = '';
       for (;;) {
         const { value, done } = await reader.read();
-        if (done) { clearInterval(dog); break; }
+        if (done) { why = 'ended'; clearInterval(dog); break; }
         lastRx = Date.now();
         buf += dec.decode(value, { stream: true });
         let i;
@@ -227,13 +265,16 @@ export function startConnect() {
             if (!st.target && !useJam.getState().code && live && !usePlayer.getState().playing && !locked && !(live.id === leftId && Date.now() < lockUntil + 8000)) enterRemote(live.id);
             mirror();
           }
+          else if (ev === 'replaced') newTabId();
           else if (ev === 'cmd') onCmd(j);
           else if (ev === 'adopt') onAdopt(j);
         }
       }
-    } catch { /* retry below */ }
-    useConnect.setState({ online: false, devices: [] });
-    if (useConnect.getState().target) leaveRemote();
+    } catch (e) { if (!ctrl.signal.aborted) why = `error ${e?.message || e}`.slice(0, 60); } // then retry below
+    useConnect.setState({ online: false });
+    // keep showing what was there while reconnecting; only a longer outage clears the list and ends the remote control
+    clearTimeout(lost);
+    lost = setTimeout(() => { if (useConnect.getState().online) return; useConnect.setState({ devices: [] }); if (useConnect.getState().target) leaveRemote(); }, 12000);
     if (alive) setTimeout(connect, delay = Math.min(delay * 2, 20000));
   };
   connect();
@@ -241,7 +282,7 @@ export function startConnect() {
   const mir = setInterval(mirror, 1000);
   const unsub = usePlayer.subscribe((s, p) => { if (s.playing !== p.playing || s.queue[s.index]?.id !== p.queue[p.index]?.id) report(true); });
   const unsubApp = useApp.subscribe((s, p) => { if (s.settings.volume !== p.settings.volume) report(true); });
-  reconnect = () => { try { ctrl?.abort(); } catch { /* none */ } };
+  reconnect = () => { why = 'state404'; try { ctrl?.abort(); } catch { /* none */ } };
   stop = () => { alive = false; started = false; ctrl?.abort(); clearInterval(tick); clearInterval(mir); leaveRemote(); unsub(); unsubApp(); useConnect.setState({ online: false, devices: [] }); };
   window.addEventListener('auralis:logout', () => stop?.(), { once: true });
 }

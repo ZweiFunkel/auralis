@@ -5,6 +5,23 @@ import { Icon } from './components.jsx';
 // Newest first. Add a new entry at the top for every release; the id marks it as "unseen" for everybody until they open this page.
 export const NEWS = [
   {
+    id: 'public-3', date: '2026-12-14',
+    de: { title: 'Wischen & Bewegung', items: [
+      'Am Handy: Song nach rechts wischen legt ihn in die Warteschlange, die untere Leiste wechselt per Wisch den Song oder öffnet den großen Player, Menüs lassen sich wegwischen.',
+      'Neue Animationen, abschaltbar unter Einstellungen, „Animationen“.',
+      'Am PC: Ein Klick auf eine freie Stelle der unteren Leiste öffnet die große Ansicht.',
+      'Android-App: Ausgabegeräte sehen und wechseln. Kurze Verbindungsabbrüche lassen Geräte nicht mehr verschwinden.',
+      'Behoben: Den Song, der auf einem anderen Gerät läuft, kannst du mit dem Herz merken.',
+    ] },
+    en: { title: 'Swiping & motion', items: [
+      'On phones: swipe a song right to queue it, swipe the bottom bar to change song or open the full player, swipe menus away.',
+      'New animations, switch them off under Settings, “Animations”.',
+      'On PC: a click on an empty spot of the bottom bar opens the big view.',
+      'Android app: see and switch output devices. Short connection drops no longer make devices disappear.',
+      'Fixed: you can like the song that plays on another device.',
+    ] },
+  },
+  {
     id: 'public-2', date: '2026-12-14',
     de: { title: 'Alben speichern', items: ['Knopf „Speichern“ auf der Albumseite, zu finden unter Bibliothek, Alben.'] },
     en: { title: 'Save albums', items: ['The “Save” button on an album page, found under Library, Albums.'] },

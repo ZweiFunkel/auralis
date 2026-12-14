@@ -1,5 +1,9 @@
 package de.novexlabs.auralis;
 
+import java.util.LinkedHashMap;
+import com.getcapacitor.JSArray;
+import android.media.MediaRouter2;
+import android.media.AudioAttributes;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.UiModeManager;
@@ -126,6 +130,70 @@ public class AuralisPlugin extends Plugin {
 
     @PluginMethod
     public void getOutput(PluginCall call) { call.resolve(output()); }
+
+    /** every speaker / headphone the phone can play on right now; "active" = where music goes */
+    @SuppressLint("MissingPermission")
+    @PluginMethod
+    public void getOutputs(PluginCall call) {
+        LinkedHashMap<String, JSObject> found = new LinkedHashMap<>();
+        for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int t = d.getType();
+            String type = t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ? "speaker"
+                : isBt(t) && t != AudioDeviceInfo.TYPE_BLUETOOTH_SCO ? "bluetooth"
+                : t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET ? "wired"
+                : t == AudioDeviceInfo.TYPE_HDMI || t == AudioDeviceInfo.TYPE_USB_DEVICE || t == AudioDeviceInfo.TYPE_DOCK ? "other" : null;
+            if (type == null) continue;
+            CharSequence n = d.getProductName();
+            String name = type.equals("speaker") || n == null ? "" : n.toString();
+            JSObject o = new JSObject();
+            o.put("type_id", t);
+            o.put("type", type);
+            o.put("name", name);
+            o.put("active", false);
+            found.put(type + "|" + name, o);
+        }
+        ArrayList<JSObject> list = new ArrayList<>(found.values());
+        JSObject on = null;
+        if (Build.VERSION.SDK_INT >= 33) {
+            AudioAttributes music = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build();
+            for (AudioDeviceInfo route : audio.getAudioDevicesForAttributes(music)) {
+                for (JSObject o : list) if (on == null && o.getInteger("type_id") == route.getType()) on = o;
+            }
+        }
+        // older phones do not say: Android itself prefers Bluetooth, then a cable, then the speaker
+        if (on == null) for (String want : new String[] { "bluetooth", "wired", "other", "speaker" }) {
+            for (JSObject o : list) if (on == null && want.equals(o.getString("type"))) on = o;
+        }
+        if (on != null) on.put("active", true);
+        JSArray a = new JSArray();
+        for (JSObject o : list) a.put(o);
+        JSObject r = new JSObject();
+        r.put("devices", a);
+        call.resolve(r);
+    }
+
+    /** Android only lets the user move the sound: open its own output chooser */
+    @PluginMethod
+    public void openOutputPicker(PluginCall call) {
+        try {
+            if (Build.VERSION.SDK_INT >= 34 && MediaRouter2.getInstance(getContext()).showSystemOutputSwitcher()) { call.resolve(); return; }
+            if (Build.VERSION.SDK_INT >= 31) {
+                Intent i = new Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG").setPackage("com.android.systemui");
+                i.putExtra("package_name", getContext().getPackageName());
+                getContext().sendBroadcast(i);
+            } else if (Build.VERSION.SDK_INT == 30) {
+                Intent i = new Intent("com.android.settings.panel.action.MEDIA_OUTPUT");
+                i.putExtra("com.android.settings.panel.extra.PACKAGE_NAME", getContext().getPackageName());
+                getActivity().startActivity(i);
+            } else {
+                getActivity().startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+            }
+            call.resolve();
+        } catch (Exception e) {
+            try { getActivity().startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); call.resolve(); }
+            catch (Exception none) { call.reject("picker"); }
+        }
+    }
 
     /** asks for the Bluetooth name (needed to read it) and for notifications (lock-screen player) */
     @PluginMethod
