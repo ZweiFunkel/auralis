@@ -1,7 +1,7 @@
 // "Künstler": register with an artist name, then publish own songs. Admins answer requests for names that exist already.
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from './api.js';
+import { api, last, remember } from './api.js';
 import { useApp, useToast } from './store.js';
 import { Cover, Loading } from './components.jsx';
 
@@ -48,8 +48,8 @@ export default function StudioPage() {
   const L = (de, en) => (lang === 'en' ? en : de);
   const toast = useToast((s) => s.show);
   const [version, setVersion] = useState(0);
-  const [data, setData] = useState(null);
-  useEffect(() => { api('/studio').then(setData).catch((e) => toast(e.message)); }, [version]);
+  const [data, setData] = useState(() => last('/studio'));
+  useEffect(() => { api('/studio').then((d) => { remember('/studio', d); setData(d); }).catch((e) => toast(e.message)); }, [version]);
   const [name, setName] = useState('');
   const reload = () => setVersion((v) => v + 1);
   if (!data) return <div className="page"><h1>{L('Für Künstler', 'For artists')}</h1><Loading /></div>;

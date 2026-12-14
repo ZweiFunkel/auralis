@@ -5,6 +5,17 @@ import { Icon } from './components.jsx';
 // Newest first. Add a new entry at the top for every release; the id marks it as "unseen" for everybody until they open this page.
 export const NEWS = [
   {
+    id: 'public-7', date: '2026-12-14',
+    de: { title: 'Handy quer', items: [
+      'Quer gehalten passt der große Player jetzt auf den Bildschirm: Cover und Titel nebeneinander, alle Knöpfe erreichbar.',
+      'Die Seitenleiste wird dabei schmal, damit mehr Platz bleibt.',
+    ] },
+    en: { title: 'Phone sideways', items: [
+      'Held sideways, the full player now fits the screen: cover and title side by side, every button within reach.',
+      'The side bar turns narrow, leaving more room.',
+    ] },
+  },
+  {
     id: 'public-6', date: '2026-12-14',
     de: { title: 'Seiten sofort da', items: [
       'Seiten zeigen sofort den letzten Stand und frischen ihn im Hintergrund auf, auch nach einem Neustart der App.',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from './api.js';
+import { api, last, remember } from './api.js';
 import { useApp, useT, useToast } from './store.js';
 import { FollowBtn, Icon, Loading } from './components.jsx';
 
@@ -208,10 +208,10 @@ export function Downloads() {
     load();
     return () => { live = false; clearTimeout(timer); };
   }, []);
-  const [miss, setMiss] = useState([]);
-  useEffect(() => { api('/discover/missing').then(setMiss).catch(() => {}); }, []);
-  const [soon, setSoon] = useState([]);
-  useEffect(() => { api('/discover/upcoming').then((x) => setSoon(Array.isArray(x) ? x : [])).catch(() => {}); }, []);
+  const [miss, setMiss] = useState(() => last('/discover/missing') || []);
+  useEffect(() => { api('/discover/missing').then((x) => { remember('/discover/missing', x); setMiss(x); }).catch(() => {}); }, []);
+  const [soon, setSoon] = useState(() => last('/discover/upcoming') || []);
+  useEffect(() => { api('/discover/upcoming').then((x) => { const list = Array.isArray(x) ? x : []; remember('/discover/upcoming', list); setSoon(list); }).catch(() => {}); }, []);
   const lang = useApp((s) => s.settings.lang);
   if (err) return <p className="muted">{err}</p>;
   if (!q) return <Loading />;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, coverUrl, fmtTime, getToken } from './api.js';
+import { api, coverUrl, fmtTime, last, remember, forget } from './api.js';
 import { useApp, usePlayer, useT, useToast, L } from './store.js';
 import { useListTools, AlbumCard, SuggestCard, ArtistPic, Cover, FollowBtn, Icon, Loading, PlayHero, PlaylistCover, ReleaseInfo, Shelf, Skeleton, TrackRow, useChunk, usePageTint } from './components.jsx';
 import { folderInfo, listOffline, removeOffline, unlockFolder } from './offline.js';
@@ -11,23 +11,6 @@ import { DownloadAll } from './offlineall.jsx';
 import { forgetAlbum } from './hoerbuch.js';
 import { joinJam } from './jam.js';
 
-// path -> last answer: pages open instantly and refresh in the background, also after the app was closed
-const KEPT = 'auralis.pages';
-const who = () => (getToken() || '').slice(-16); // what one account saw is not shown to another
-const fetchCache = new Map((() => { try { const k = JSON.parse(localStorage.getItem(KEPT)); return k.who === who() ? k.pages : []; } catch { return []; } })());
-let keeping = null;
-function remember(path, data) {
-  fetchCache.delete(path); fetchCache.set(path, data); // newest last
-  clearTimeout(keeping);
-  keeping = setTimeout(() => {
-    let size = 0;
-    const out = [];
-    for (const e of [...fetchCache].reverse()) { const n = JSON.stringify(e).length; if (n > 150e3 || size + n > 1e6) continue; size += n; out.unshift(e); }
-    try { localStorage.setItem(KEPT, JSON.stringify({ who: who(), pages: out })); } catch { /* storage full: then only in memory */ }
-  }, 2000);
-}
-// signing out forgets them
-window.addEventListener('auralis:logout', () => { clearTimeout(keeping); fetchCache.clear(); try { localStorage.removeItem(KEPT); } catch { /* nothing kept */ } });
 // ask again every `ms` while the page is on screen (and right away when it comes back), 0 = never
 function useLive(ms, load) {
   const fn = useRef(load);
@@ -43,17 +26,17 @@ function useLive(ms, load) {
 
 // `live(data)` says how often the list should refresh by itself (ms)
 function useFetch(path, deps = [], live = null) {
-  const [data, setData] = useState(() => fetchCache.get(path) ?? null);
+  const [data, setData] = useState(() => last(path));
   const [err, setErr] = useState(null);
-  const last = useRef(path);
+  const shown = useRef(path);
   useEffect(() => {
     let live = true;
-    if (last.current !== path) { setData(fetchCache.get(path) ?? null); last.current = path; }
+    if (shown.current !== path) { setData(last(path)); shown.current = path; }
     setErr(null);
     api(path).then((d) => { remember(path, d); if (live) setData(d); }).catch((e) => live && setErr(e));
     return () => { live = false; };
   }, [path, ...deps]);
-  useLive(live ? live(data) : 0, () => api(path).then((d) => { remember(path, d); if (last.current === path) setData(d); }).catch(() => {}));
+  useLive(live ? live(data) : 0, () => api(path).then((d) => { remember(path, d); if (shown.current === path) setData(d); }).catch(() => {}));
   return [data, err];
 }
 
@@ -480,8 +463,8 @@ function SaveAlbum({ album }) {
     setOn(next);
     try {
       await api(`/albums/${album.id}/save`, { method: next ? 'PUT' : 'DELETE' });
-      fetchCache.delete(`/albums/${album.id}`);
-      fetchCache.delete('/albums/saved');
+      forget(`/albums/${album.id}`);
+      forget('/albums/saved');
       window.dispatchEvent(new Event('auralis:saved'));
     } catch (e) { setOn(!next); useToast.getState().show(e.message); }
   };
@@ -778,10 +761,10 @@ export { Artist } from './artist.jsx';
 export function Notifications() {
   const t = useT();
   const lang = useApp((x) => x.settings.lang);
-  const [d, setD] = useState(null);
+  const [d, setD] = useState(() => last('/notifications'));
   const nav = useNavigate();
   const unread = useApp((x) => x.unread || 0);
-  const load = () => api('/notifications').then((n) => { setD(n); useApp.setState({ unread: n.unread }); }).catch(() => setD((old) => old || { items: [], unread: 0 }));
+  const load = () => api('/notifications').then((n) => { remember('/notifications', n); setD(n); useApp.setState({ unread: n.unread }); }).catch(() => setD((old) => old || { items: [], unread: 0 }));
   useEffect(() => { load(); }, [unread]); // the badge counted something new: show it right away
   useLive(15e3, load);
   if (!d) return <div className="page"><Skeleton kind="rows" n={10} /></div>;

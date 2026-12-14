@@ -89,3 +89,23 @@ export const fmtBytes = (b) => {
   if (b < 1024 ** 3) return `${(b / 1024 ** 2).toFixed(1)} MB`;
   return `${(b / 1024 ** 3).toFixed(2)} GB`;
 };
+
+// path -> last answer: pages open instantly and refresh in the background, also after the app was closed
+const KEPT = 'auralis.pages';
+const who = () => (getToken() || '').slice(-16); // what one account saw is not shown to another
+const pages = new Map((() => { try { const k = JSON.parse(localStorage.getItem(KEPT)); return k.who === who() ? k.pages : []; } catch { return []; } })());
+let keeping = null;
+export function remember(path, data) {
+  pages.delete(path); pages.set(path, data); // newest last
+  clearTimeout(keeping);
+  keeping = setTimeout(() => {
+    let size = 0;
+    const out = [];
+    for (const e of [...pages].reverse()) { const n = JSON.stringify(e).length; if (n > 150e3 || size + n > 1e6) continue; size += n; out.unshift(e); }
+    try { localStorage.setItem(KEPT, JSON.stringify({ who: who(), pages: out })); } catch { /* storage full: then only in memory */ }
+  }, 2000);
+}
+// signing out forgets them
+window.addEventListener('auralis:logout', () => { clearTimeout(keeping); pages.clear(); try { localStorage.removeItem(KEPT); } catch { /* nothing kept */ } });
+export const last = (path) => pages.get(path) ?? null;
+export const forget = (path) => pages.delete(path);

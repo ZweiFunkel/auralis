@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from './api.js';
+import { api, last, remember } from './api.js';
 import { useApp, usePlayer, useT, useToast } from './store.js';
 import { AlbumCard, SuggestCard, ArtistPic, Cover, Icon, Loading, Shelf, TrackRow, usePageTint } from './components.jsx';
 
@@ -22,10 +22,10 @@ export function Artist() {
   const toast = useToast((s) => s.show);
   const admin = useApp((s) => s.user?.role === 'admin');
   const lang = useApp((s) => s.settings.lang);
-  const [a, setA] = useState(null);
+  const [a, setA] = useState(() => last(`/artists/${id}`));
   const [err, setErr] = useState(null);
-  const [info, setInfo] = useState(null);
-  const [catalog, setCatalog] = useState([]);
+  const [info, setInfo] = useState(() => last(`/artists/${id}/info`));
+  const [catalog, setCatalog] = useState(() => last(`/artists/${id}/catalog`) || []);
   const [following, setFollowing] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [filter, setFilter] = useState('all');
@@ -34,14 +34,16 @@ export function Artist() {
   const [asked, setAsked] = useState({});
 
   useEffect(() => {
-    setA(null); setErr(null); setInfo(null); setCatalog([]); setShowAll(false); setFilter('all'); setMore(false);
-    api(`/artists/${id}`).then(setA).catch(setErr);
-    api(`/artists/${id}/info`).then((i) => { setInfo(i || {}); setFollowing(!!i?.following); }).catch(() => setInfo({}));
-    api(`/artists/${id}/catalog`).then(setCatalog).catch(() => {});
+    const seen = (path) => last(`/artists/${id}${path}`);
+    const get = (path) => api(`/artists/${id}${path}`).then((d) => { remember(`/artists/${id}${path}`, d); return d; });
+    setA(seen('')); setErr(null); setInfo(seen('/info')); setFollowing(!!seen('/info')?.following); setCatalog(seen('/catalog') || []); setShowAll(false); setFilter('all'); setMore(false);
+    get('').then(setA).catch(setErr);
+    get('/info').then((i) => { setInfo(i || {}); setFollowing(!!i?.following); }).catch(() => setInfo((old) => old || {}));
+    get('/catalog').then(setCatalog).catch(() => {});
   }, [id]);
 
   usePageTint(a?.albums?.find((x) => x.has_cover)?.id || null);
-  if (err) return <div className="page"><p className="muted">{err.message}</p></div>;
+  if (err && !a) return <div className="page"><p className="muted">{err.message}</p></div>;
   if (!a) return <Loading />;
 
   const toggleFollow = async () => {

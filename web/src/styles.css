@@ -1530,3 +1530,43 @@ html[data-lite='on'] .np-bg { animation: none; }
   .np.tab-cover .np-body { grid-template-columns: minmax(0, 1fr); }
   .np.tab-cover { --np-cover: clamp(170px, min(60vw, 100vh - 530px), 560px); }
 }
+/* a phone turned sideways: very little height, so nothing is stacked that can stand side by side */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell { gap: 6px; padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+  .np { padding: max(6px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .np { --np-cover: min(calc(100vh - 215px), 34vw); --np-w: 100%; }
+  .np-top { max-width: none; flex: none; }
+  .np-body { max-width: 900px; margin-top: 4px; overflow: hidden; }
+  .np.tab-cover .np-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .np.tab-cover .np-right { display: none; }
+  .np.tab-lyrics .np-body, .np.tab-queue .np-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  .np.tab-lyrics .np-left, .np.tab-queue .np-left { display: flex; order: 0; }
+  .np.tab-lyrics .np-right, .np.tab-queue .np-right { display: block; order: 0; padding: 6vh 0; }
+  .np.tab-lyrics .np-slide > .cover, .np.tab-queue .np-slide > .cover, .np.tab-lyrics .np-video, .np.tab-queue .np-video, .np.tab-lyrics .np-quality, .np.tab-queue .np-quality { display: none; }
+  .np .np-left { width: 100%; height: 100%; min-height: 0; overflow-y: auto; justify-content: safe center; scrollbar-width: none; }
+  .np .np-slide { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 20px; width: 100%; flex: none; }
+  .np .np-slide > .cover { margin: 0; flex: none; }
+  .np .np-slide > .np-info { flex: 1; min-width: 0; width: auto; max-width: 420px; }
+  .np .np-video { margin: 0; flex: none; width: auto; height: max(200px, calc(100vh - 215px)); min-height: 0; aspect-ratio: 16 / 9; max-width: 55%; }
+  .np .np-title { font-size: 19px; }
+  .np .release-info { display: none; }
+  .np .np-quality, .np .np-seek, .np .np-bottom, .np .np-left .controls { width: 100%; max-width: 640px; flex: none; }
+  .np .np-quality { margin-top: 6px; }
+  .np .np-seek { margin-top: 6px; }
+  .np .controls.big { margin: 2px 0; }
+  .np .controls.big .play-big { width: 50px; height: 50px; }
+  .np .np-bottom { margin-top: 0; padding-top: 2px; }
+  .np .np-vol { display: none; }
+}
+/* wide enough for the desktop layout, but low: a narrow icon rail and a flat player bar */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 821px) {
+  :root { --side-w: 60px; --player-h: 64px; }
+  .side { padding: 6px 4px; overflow-y: auto; scrollbar-width: none; }
+  .side .brand { justify-content: center; padding: 2px 0 6px; font-size: 0; gap: 0; }
+  .side .side-nav { display: flex; flex-direction: column; gap: 2px; }
+  .side .side-nav .navlink { justify-content: center; padding: 8px 0; font-size: 0; gap: 0; flex: none; }
+  .side .side-nav .navlink span:last-child:not(.bell-ico) { display: none; }
+  .side .side-lib { display: none; }
+  .main .head-cover { width: 120px; height: 120px; }
+  .main .page h1 { font-size: 28px; }
+}

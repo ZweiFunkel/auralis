@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, squareJpeg } from './api.js';
+import { api, squareJpeg, last, remember } from './api.js';
 import { Avatar, Loading, PlaylistCover, Shelf } from './components.jsx';
 import { useApp, useT, useToast } from './store.js';
 import { joinJam } from './jam.js';
@@ -253,9 +253,9 @@ export function UserProfile() {
   const t = useT();
   const toast = useToast((x) => x.show);
   const { id } = useParams();
-  const [u, setU] = useState(null);
+  const [u, setU] = useState(() => last(`/people/${id}`));
   const [rev, setRev] = useState(0);
-  useEffect(() => { api(`/people/${id}`).then(setU).catch(() => setU(false)); }, [id, rev]);
+  useEffect(() => { setU(last(`/people/${id}`)); api(`/people/${id}`).then((d) => { remember(`/people/${id}`, d); setU(d); }).catch(() => setU((old) => old || false)); }, [id, rev]);
   const [live, setLive] = useState(null);
   useEffect(() => { const f = () => api(`/jam/of/${id}`).then(setLive).catch(() => {}); f(); const i = setInterval(f, 8000); return () => clearInterval(i); }, [id]);
   if (u === false) return <div className="page"><p className="muted">{t('notFound')}</p></div>;
@@ -281,9 +281,9 @@ export function UserProfile() {
 
 export function PeoplePage() {
   const t = useT();
-  const [list, setList] = useState(null);
+  const [list, setList] = useState(() => last('/people'));
   const [rev, setRev] = useState(0);
-  useEffect(() => { api("/people").then(setList).catch(() => setList([])); }, [rev]);
+  useEffect(() => { api("/people").then((d) => { remember('/people', d); setList(d); }).catch(() => setList((old) => old || [])); }, [rev]);
   if (!list) return <div className="page"><Loading /></div>;
   return (
     <div className="page">

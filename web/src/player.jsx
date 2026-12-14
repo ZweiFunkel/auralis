@@ -223,7 +223,7 @@ export function NowPlaying() {
   const [sleepMenu, setSleepMenu] = useState(false);
   const de = useApp((s) => s.settings.lang) === 'de';
   const setSleep = usePlayer((s) => s.setSleep);
-  const phone = () => matchMedia('(max-width: 820px)').matches;
+  const phone = () => matchMedia('(max-width: 820px), (max-height: 520px)').matches; // turned sideways is still a phone
   // lyrics at opening: as set; "auto" means beside the cover on a PC and one tap away on a phone
   const lyricsView = useApp((s) => s.settings.lyricsView);
   const first = () => (lyricsView === 'on' || (lyricsView !== 'off' && !phone()) ? 'lyrics' : 'cover');
