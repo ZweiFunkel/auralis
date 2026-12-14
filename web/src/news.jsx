@@ -5,6 +5,15 @@ import { Icon } from './components.jsx';
 // Newest first. Add a new entry at the top for every release; the id marks it as "unseen" for everybody until they open this page.
 export const NEWS = [
   {
+    id: 'public-9', date: '2026-12-14',
+    de: { title: 'Lautstärke am Handy', items: [
+      'Im großen Player öffnet das Lautsprecher-Zeichen einen senkrechten Balken: unten leise, oben laut.',
+    ] },
+    en: { title: 'Volume on the phone', items: [
+      'In the full player, the speaker button opens an upright bar: quiet at the bottom, loud at the top.',
+    ] },
+  },
+  {
     id: 'public-8', date: '2026-12-14',
     de: { title: 'Video groß', items: [
       'Läuft ein Video, macht „Größer“ es bildschirmfüllend. Zurück mit dem X.',

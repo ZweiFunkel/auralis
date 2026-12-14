@@ -66,7 +66,7 @@ function Controls({ big = false }) {
   );
 }
 
-function Volume() {
+function useVolume() {
   const target = useConnect((s) => s.target);
   const rvol = useConnect((s) => s.devices.find((d) => d.id === s.target)?.volume);
   const localVol = useApp((s) => s.settings.volume);
@@ -81,11 +81,50 @@ function Volume() {
     timer.current = setTimeout(() => { sendCmd(target, 'volume', { volume: v }).catch(() => {}); setTimeout(() => setDrag(null), 1500); }, target.startsWith('echo:') ? 500 : 80);
   };
   useEffect(() => { setDrag(null); }, [target]);
+  return [shown, set, target];
+}
+
+function Volume() {
+  const [shown, set, target] = useVolume();
   return (
     <div className="vol">
       <button className="icon-btn" onClick={() => set(shown > 0 ? 0 : 0.9)} aria-label="mute"><Icon n="volume" size={20} /></button>
       <input type="range" min="0" max="1" step={target?.startsWith('echo:') ? 0.1 : 0.01} value={shown} style={{ '--pct': `${shown * 100}%` }} onChange={(ev) => set(+ev.target.value)} aria-label="volume" />
     </div>
+  );
+}
+
+// phone: a button that opens an upright bar, silent at the bottom, full at the top
+function VolumeBar() {
+  const [shown, set, target] = useVolume();
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', outside, true);
+    return () => document.removeEventListener('pointerdown', outside, true);
+  }, [open]);
+  const step = target?.startsWith('echo:') ? 0.1 : 0.01;
+  const put = (v) => set(Math.round(Math.max(0, Math.min(1, v)) / step) * step);
+  const point = (e) => { const r = e.currentTarget.getBoundingClientRect(); put((r.bottom - e.clientY) / r.height); };
+  // the finger on the bar must neither pull the player shut nor skip the song
+  const keep = (e) => e.stopPropagation();
+  return (
+    <span className="vbar" ref={box} onTouchStart={keep} onTouchMove={keep} onTouchEnd={keep}>
+      <button className={`icon-btn ${open ? 'on' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={L('Lautstärke', 'Volume')} aria-expanded={open}><Icon n="volume" size={22} /></button>
+      {open && (
+        <span className="vbar-pop">
+          <b>{Math.round(shown * 100)} %</b>
+          <span className="vbar-track" role="slider" tabIndex={0} aria-label={L('Lautstärke', 'Volume')} aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown * 100)}
+            onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the finger is gone already */ } point(e); }}
+            onPointerMove={(e) => { if (e.buttons) point(e); }}
+            onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); put(shown + (e.key === 'ArrowUp' ? 0.05 : -0.05)); } }}>
+            <span><i style={{ height: `${shown * 100}%` }} /></span>
+          </span>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -361,6 +400,7 @@ export function NowPlaying() {
             <button className="icon-btn" onClick={() => setTab(tab === 'queue' ? 'cover' : 'queue')} aria-label={t('nextUp')} title={t('nextUp')}><Icon n="queue" size={22} /></button>
             {!track.podcast && <button className="icon-btn" onClick={() => useShare.getState().open('track', track.id)} aria-label="share" title="Share"><Icon n="share" size={22} /></button>}
             <span className="np-vol"><Volume /></span>
+            <VolumeBar />
           </div>
         </div>
         <div className="np-right">
